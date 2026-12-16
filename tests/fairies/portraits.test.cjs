@@ -51,3 +51,36 @@ test('two fixture mods retain portrait B across profile reload and removal of A'
  assert.ok(extract(decode(only.files[sheet]),id).equals(icon(2)))
  assert.ok(back.files[sheet].equals(first.files[sheet]))
 })
+test('small, large and rectangular PNGs fit a fixed square without changing adjacent frames',()=>{
+ function render(w,h){
+  const img=new PNG({width:w,height:h})
+  img.data.fill(255)
+  const src=decode(build(fixture(),new Map([[1,PNG.sync.write(img)]])))
+  assert.equal(src.width,80)
+  assert.equal(src.frames.length,2)
+  assert.ok(extract(src,0).equals(extract(decode(fixture()),0)))
+  const out=PNG.sync.read(extract(src,1))
+  assert.equal(out.width,40)
+  assert.equal(out.height,40)
+  return (x,y)=>out.data[(y*40+x)*4]
+ }
+ for(const n of [1,17,41,128,1024]){
+  const pixel=render(n,n)
+  assert.equal(pixel(0,0),255)
+  assert.equal(pixel(39,39),255)
+ }
+ const wide=render(141,70),tall=render(8,16)
+ for(const i of [0,9,10,29,30,39]){
+  assert.equal(wide(20,i),i>=10&&i<30?255:0)
+  assert.equal(tall(i,20),i>=10&&i<30?255:0)
+ }
+})
+test('downsampling ignores invisible colors and rejects oversized headers',()=>{
+ const img=new PNG({width:80,height:80})
+ for(let i=0;i<80*80;i++)img.data.writeUInt32BE(i%2?0xff0000ff:0x00ff0000,i*4)
+ const png=PNG.sync.write(img)
+ const src=decode(build(fixture(),new Map([[0,png]])))
+ assert.deepEqual([...PNG.sync.read(extract(src,0)).data.subarray(0,4)],[128,0,0,255])
+ png.writeUInt32BE(0xffffffff,16)
+ assert.throws(()=>build(fixture(),new Map([[0,png]])),/dimensions/)
+})
