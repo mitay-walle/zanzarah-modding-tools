@@ -1,6 +1,6 @@
 {
   "name": "zanzarah-modding-foundation",
-  "version": "1.8.28",
+  "version": "1.8.30",
   "private": true,
   "scripts": {
     "test": "node --test compiler/scenes.test.cjs tests/fairies/mapping.test.cjs tests/fairies/portraits.test.cjs",

@@ -171,7 +171,43 @@ static bool surfaceSize(U w,U h) {
 PASS(BinkSetSoundSystem,8,(U a,U b),(a,b))
 PASS(BinkOpenMiles,4,(U a),(a))
 PASS(BinkSetFrameRate,8,(U a,U b),(a,b))
-PASS(BinkSetVolume,12,(U a,U b,U c),(a,b,c))
+// Steam game.cfg stores the effects and music sliders separately.
+// Leave the decoder under game control for unknown config layouts.
+static U soundLimit(){
+    wchar_t file[MAX_PATH];
+    DWORD n=GetModuleFileNameW(nullptr,file,MAX_PATH);
+    if(!n || n>=MAX_PATH)return MAXDWORD;
+    auto slash=wcsrchr(file,L'\\');
+    if(!slash)return MAXDWORD;
+    *slash=0;
+    if(wcscat_s(file,L"\\..\\Configs\\game.cfg"))return MAXDWORD;
+    FILE* f=nullptr;
+    if(_wfopen_s(&f,file,L"rb"))return MAXDWORD;
+    BYTE header[75];
+    auto bytes=fread(header,1,sizeof header,f);
+    fclose(f);
+    if(bytes!=sizeof header || memcmp(header+62,"[ConfigInput]",13))return MAXDWORD;
+    U size,level;
+    memcpy(&size,header,4);
+    memcpy(&level,header+28,4);
+    return size==36 && level<=100 ? level*65536/100 : MAXDWORD;
+}
+static std::map<Movie*,U> limits;
+API BinkSetVolume(Movie* movie,U track,U requested){
+    static auto fn=reinterpret_cast<decltype(&BinkSetVolume)>(original("_BinkSetVolume@12"));
+    auto it=limits.find(movie);
+    U level=it==limits.end()?requested:min(requested,it->second);
+    logLine("volume track=%lu requested=%lu applied=%lu",track,requested,level);
+    return fn?fn(movie,track,level):0;
+}
+static void configureAudio(Movie* movie){
+    U limit=soundLimit();
+    if(limit==MAXDWORD)return;
+    limits.emplace(movie,limit);
+    // Keep the audio clock running. Disabling it stalls playback on frame one.
+    logLine("cutscene volume limit=%lu",limit);
+    BinkSetVolume(movie,0,limit);
+}
 PASS(BinkNextFrame,4,(Movie* m),(m))
 PASS(BinkWait,4,(Movie* m),(m))
 PASS(BinkDDSurfaceType,4,(U surface),(surface))
@@ -183,6 +219,7 @@ static U closeStream(Movie* m) {
     if(m) logLine("close frame %lu/%lu",m->frame,m->count);
     U status=fn?fn(m):0;
     retained.erase(m);
+    limits.erase(m);
     return status;
 }
 API BinkClose(Movie* m) {
@@ -251,6 +288,8 @@ extern "C" __declspec(dllexport) Movie* __stdcall BinkOpen(const char* file,U fl
         logLine("unsupported build or dimensions, skipping movie");
         closeStream(m); return nullptr;
     }
+    try { configureAudio(m); }
+    catch(...) { closeStream(m); return nullptr; }
     if(enabled(L"subtitles"))Subtitles::load(m,originalFile);
     playback().start();
     return m;
