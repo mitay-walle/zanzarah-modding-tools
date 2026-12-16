@@ -1,0 +1,32 @@
+{
+  "modId": "fairy-test-b",
+  "version": 1,
+  "database": {
+    "lang": "en",
+    "add": [
+      {
+        "db": 2,
+        "uid": "FEA000B1",
+        "template": "001F6721",
+        "values": {
+          "text": "Test Fairy B"
+        }
+      },
+      {
+        "db": 1,
+        "uid": "FEA000B0",
+        "template": "846D6720",
+        "values": {
+          "cardId": 5112320,
+          "name": {
+            "uid": "FEA000B1",
+            "metadata": 1227272
+          },
+          "hp": 252,
+          "evolutionLevel": -1,
+          "evolutionId": -1
+        }
+      }
+    ]
+  }
+}
