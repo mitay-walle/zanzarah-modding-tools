@@ -1,6 +1,6 @@
 # ZanZarah Modding Tools
 
-This repository contains the source code for ZanZarah Modding Tools. The mod is distributed through [Nexus Mods](https://www.nexusmods.com/zanzarahthehiddenportal/mods/6). Install it there.
+This repository contains the source code for ZanZarah Modding Tools. Install the mod from [Nexus Mods](https://www.nexusmods.com/zanzarahthehiddenportal/mods/6).
 
 ## What the mod does
 
@@ -11,7 +11,7 @@ This repository contains the source code for ZanZarah Modding Tools. The mod is 
 - **Separates cutscene options.** Players can choose HD video, dubbed audio and subtitles independently. Language packs can supply translated text, graphics and sound.
 - **Helps diagnose script errors.** The command log records the steps leading up to a failure, including the world trigger used when leaving a duel.
 
-<a href="images/Tools-15-controls.png"><img width="420" src="images/Tools-15-controls.png" alt="In-game controls and sliders"></a>
-<a href="images/Tools-15-items.png"><img width="420" src="images/Tools-15-items.png" alt="In-game inventory list"></a>
+Use [ZanZarah Studio](https://github.com/mitay-walle/zanzarah-tools) to edit NPC scripts, scenes, database records and menus.
 
-Original code is licensed under GNU GPL v3.0 only. Third-party components and artwork retain their original licenses.
+<a href="images/amy.png"><img width="420" src="images/amy.png" alt="Amy and her fairy beside the river in Endeva"></a>
+<a href="images/scripts.png"><img width="420" src="images/scripts.png" alt="Editing an NPC trigger in ZanZarah Studio"></a>
