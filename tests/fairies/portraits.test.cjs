@@ -51,10 +51,14 @@ test('two fixture mods retain portrait B across profile reload and removal of A'
  assert.ok(extract(decode(only.files[sheet]),id).equals(icon(2)))
  assert.ok(back.files[sheet].equals(first.files[sheet]))
 })
-test('small, large and rectangular PNGs fit a fixed square without changing adjacent frames',()=>{
+test('small, large and rectangular PNGs fill a fixed square without changing adjacent frames',()=>{
  function render(w,h){
   const img=new PNG({width:w,height:h})
   img.data.fill(255)
+  const side=Math.min(w,h),left=Math.floor((w-side)/2),top=Math.floor((h-side)/2)
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+   if(x<left||x>=left+side||y<top||y>=top+side)img.data[(y*w+x)*4]=0
+  }
   const src=decode(build(fixture(),new Map([[1,PNG.sync.write(img)]])))
   assert.equal(src.width,80)
   assert.equal(src.frames.length,2)
@@ -71,8 +75,8 @@ test('small, large and rectangular PNGs fit a fixed square without changing adja
  }
  const wide=render(141,70),tall=render(8,16)
  for(const i of [0,9,10,29,30,39]){
-  assert.equal(wide(20,i),i>=10&&i<30?255:0)
-  assert.equal(tall(i,20),i>=10&&i<30?255:0)
+  assert.equal(wide(20,i),255)
+  assert.equal(tall(i,20),255)
  }
 })
 test('downsampling ignores invisible colors and rejects oversized headers',()=>{

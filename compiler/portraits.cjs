@@ -52,18 +52,17 @@ function fit(data,size,id){
  check(w&&h&&w*h<=16777216&&Math.max(w,h)<=65536,'Invalid PNG dimensions for slot '+id)
  const img=PNG.sync.read(data)
  if(w===size&&h===size)return img
- const scale=size/Math.max(w,h)
- const width=Math.max(1,Math.round(w*scale)),height=Math.max(1,Math.round(h*scale))
- const left=Math.floor((size-width)/2),top=Math.floor((size-height)/2)
- const xs=samples(w,width),ys=samples(h,height),out=Buffer.alloc(size*size*4)
+ const side=Math.min(w,h)
+ const left=Math.floor((w-side)/2),top=Math.floor((h-side)/2)
+ const xs=samples(side,size),ys=xs,out=Buffer.alloc(size*size*4)
  // Composite onto the native black background before filtering transparent edges.
- for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+ for(let y=0;y<size;y++)for(let x=0;x<size;x++){
   let r=0,g=0,b=0
   for(const [iy,wy] of ys[y])for(const [ix,wx] of xs[x]){
-   const p=(iy*w+ix)*4,weight=wy*wx*img.data[p+3]/255
+   const p=((iy+top)*w+ix+left)*4,weight=wy*wx*img.data[p+3]/255
    r+=img.data[p]*weight;g+=img.data[p+1]*weight;b+=img.data[p+2]*weight
   }
-  const q=((y+top)*size+x+left)*4
+  const q=(y*size+x)*4
   out[q]=Math.round(r);out[q+1]=Math.round(g);out[q+2]=Math.round(b);out[q+3]=255
  }
  return {data:out}
