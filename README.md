@@ -1,6 +1,6 @@
-# ZanZarah Modding Tools
+# ZanZarah Modding Foundation
 
-This repository contains the source code for ZanZarah Modding Tools. Install the mod from [Nexus Mods](https://www.nexusmods.com/zanzarahthehiddenportal/mods/6).
+This repository contains the source code for ZanZarah Modding Foundation. Install the mod from [Nexus Mods](https://www.nexusmods.com/zanzarahthehiddenportal/mods/6).
 
 ## What the mod does
 
