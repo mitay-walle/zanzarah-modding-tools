@@ -1,0 +1,574 @@
+{
+  "type": "window",
+  "width": 550,
+  "height": 424,
+  "pad": 24,
+  "codePage": 1251,
+  "children": [
+    {
+      "type": "row",
+      "height": 36,
+      "children": [
+        {
+          "type": "icon",
+          "width": 36,
+          "index": 17
+        },
+        {
+          "type": "title",
+          "text": "Modding Tools    /    Overview"
+        },
+        {
+          "type": "close",
+          "width": 31
+        }
+      ]
+    },
+    {
+      "type": "separator",
+      "height": 4
+    },
+    {
+      "type": "tabs",
+      "id": "pages",
+      "options": [
+        "Items",
+        "Controls",
+        "Layout",
+        "Windows"
+      ],
+      "children": [
+        {
+          "type": "column",
+          "children": [
+            {
+              "type": "list",
+              "id": "inventory",
+              "pageSize": 8,
+              "rowHeight": 43,
+              "children": [
+                {
+                  "type": "item",
+                  "height": 40,
+                  "text": "Healing vial",
+                  "index": 0,
+                  "count": 1,
+                  "action": "inspect.0"
+                },
+                {
+                  "type": "item",
+                  "height": 40,
+                  "text": "Elixir",
+                  "index": 1,
+                  "count": 2,
+                  "action": "inspect.1"
+                },
+                {
+                  "type": "item",
+                  "height": 40,
+                  "text": "Potion",
+                  "index": 2,
+                  "count": 3,
+                  "action": "inspect.2"
+                },
+                {
+                  "type": "item",
+                  "height": 40,
+                  "text": "Fern",
+                  "index": 3,
+                  "count": 4,
+                  "action": "inspect.3"
+                },
+                {
+                  "type": "item",
+                  "height": 40,
+                  "text": "Coin",
+                  "index": 4,
+                  "count": 5,
+                  "action": "inspect.4"
+                },
+                {
+                  "type": "item",
+                  "height": 40,
+                  "text": "Essence",
+                  "index": 5,
+                  "count": 1,
+                  "action": "inspect.5"
+                },
+                {
+                  "type": "item",
+                  "height": 40,
+                  "text": "Crystal",
+                  "index": 6,
+                  "count": 2,
+                  "action": "inspect.6"
+                },
+                {
+                  "type": "item",
+                  "height": 40,
+                  "text": "Water",
+                  "index": 7,
+                  "count": 3,
+                  "action": "inspect.7"
+                },
+                {
+                  "type": "item",
+                  "height": 40,
+                  "text": "Horn",
+                  "index": 8,
+                  "count": 4,
+                  "action": "inspect.8"
+                },
+                {
+                  "type": "item",
+                  "height": 40,
+                  "text": "Amulet",
+                  "index": 9,
+                  "count": 5,
+                  "action": "inspect.9"
+                },
+                {
+                  "type": "item",
+                  "height": 40,
+                  "text": "Clover",
+                  "index": 10,
+                  "count": 1,
+                  "action": "inspect.10"
+                },
+                {
+                  "type": "item",
+                  "height": 40,
+                  "text": "Necklace",
+                  "index": 11,
+                  "count": 2,
+                  "action": "inspect.11"
+                },
+                {
+                  "type": "item",
+                  "height": 40,
+                  "text": "Candy",
+                  "index": 12,
+                  "count": 3,
+                  "action": "inspect.12"
+                },
+                {
+                  "type": "item",
+                  "height": 40,
+                  "text": "Feather",
+                  "index": 13,
+                  "count": 4,
+                  "action": "inspect.13"
+                },
+                {
+                  "type": "item",
+                  "height": 40,
+                  "text": "Shell",
+                  "index": 14,
+                  "count": 5,
+                  "action": "inspect.14"
+                },
+                {
+                  "type": "item",
+                  "height": 40,
+                  "text": "Fan",
+                  "index": 15,
+                  "count": 1,
+                  "action": "inspect.15"
+                },
+                {
+                  "type": "item",
+                  "height": 40,
+                  "text": "Pouch",
+                  "index": 16,
+                  "count": 2,
+                  "action": "inspect.16"
+                },
+                {
+                  "type": "item",
+                  "height": 40,
+                  "text": "Compass",
+                  "index": 17,
+                  "count": 3,
+                  "action": "inspect.17"
+                },
+                {
+                  "type": "item",
+                  "height": 40,
+                  "text": "Fire stone",
+                  "index": 18,
+                  "count": 4,
+                  "action": "inspect.18"
+                },
+                {
+                  "type": "item",
+                  "height": 40,
+                  "text": "Moon stone",
+                  "index": 19,
+                  "count": 5,
+                  "action": "inspect.19"
+                },
+                {
+                  "type": "item",
+                  "height": 40,
+                  "text": "Pearl",
+                  "index": 20,
+                  "count": 1,
+                  "action": "inspect.20"
+                },
+                {
+                  "type": "item",
+                  "height": 40,
+                  "text": "Key",
+                  "index": 21,
+                  "count": 2,
+                  "action": "inspect.21"
+                }
+              ]
+            },
+            {
+              "type": "pagination",
+              "height": 34,
+              "bind": "inventory"
+            }
+          ]
+        },
+        {
+          "type": "column",
+          "children": [
+            {
+              "type": "toggle",
+              "height": 25,
+              "text": "Show item counts"
+            },
+            {
+              "type": "row",
+              "height": 34,
+              "children": [
+                {
+                  "type": "text",
+                  "width": 110,
+                  "text": "Quality",
+                  "align": "left"
+                },
+                {
+                  "type": "toggleGroup",
+                  "options": [
+                    "Low",
+                    "Medium",
+                    "High"
+                  ],
+                  "value": 1
+                }
+              ]
+            },
+            {
+              "type": "row",
+              "height": 34,
+              "children": [
+                {
+                  "type": "text",
+                  "width": 110,
+                  "text": "Category",
+                  "align": "left"
+                },
+                {
+                  "type": "dropdown",
+                  "options": [
+                    "All items",
+                    "Potions",
+                    "Artifacts",
+                    "Keys"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "separator",
+              "height": 4
+            },
+            {
+              "type": "row",
+              "height": 68,
+              "children": [
+                {
+                  "type": "progress",
+                  "bind": "power",
+                  "vertical": true,
+                  "width": 16
+                },
+                {
+                  "type": "column",
+                  "children": [
+                    {
+                      "type": "slider",
+                      "height": 28,
+                      "id": "power",
+                      "value": 65
+                    },
+                    {
+                      "type": "progress",
+                      "height": 16,
+                      "bind": "power"
+                    }
+                  ],
+                  "pad": 6
+                }
+              ]
+            },
+            {
+              "type": "richText",
+              "height": 30,
+              "text": "[accent]Tip[/accent]   Drag the slider or [link=tab:pages:0]view items[/link]"
+            },
+            {
+              "type": "button",
+              "height": 38,
+              "text": "Done",
+              "action": "close"
+            }
+          ]
+        },
+        {
+          "type": "column",
+          "children": [
+            {
+              "type": "row",
+              "children": [
+                {
+                  "type": "scrollRect",
+                  "id": "samples",
+                  "contentHeight": 430,
+                  "children": [
+                    {
+                      "type": "column",
+                      "children": [
+                        {
+                          "type": "item",
+                          "height": 40,
+                          "text": "Healing vial",
+                          "index": 0,
+                          "count": 1,
+                          "action": "inspect.0"
+                        },
+                        {
+                          "type": "item",
+                          "height": 40,
+                          "text": "Elixir",
+                          "index": 1,
+                          "count": 2,
+                          "action": "inspect.1"
+                        },
+                        {
+                          "type": "item",
+                          "height": 40,
+                          "text": "Potion",
+                          "index": 2,
+                          "count": 3,
+                          "action": "inspect.2"
+                        },
+                        {
+                          "type": "item",
+                          "height": 40,
+                          "text": "Fern",
+                          "index": 3,
+                          "count": 4,
+                          "action": "inspect.3"
+                        },
+                        {
+                          "type": "item",
+                          "height": 40,
+                          "text": "Coin",
+                          "index": 4,
+                          "count": 5,
+                          "action": "inspect.4"
+                        },
+                        {
+                          "type": "item",
+                          "height": 40,
+                          "text": "Essence",
+                          "index": 5,
+                          "count": 1,
+                          "action": "inspect.5"
+                        },
+                        {
+                          "type": "item",
+                          "height": 40,
+                          "text": "Crystal",
+                          "index": 6,
+                          "count": 2,
+                          "action": "inspect.6"
+                        },
+                        {
+                          "type": "item",
+                          "height": 40,
+                          "text": "Water",
+                          "index": 7,
+                          "count": 3,
+                          "action": "inspect.7"
+                        },
+                        {
+                          "type": "item",
+                          "height": 40,
+                          "text": "Horn",
+                          "index": 8,
+                          "count": 4,
+                          "action": "inspect.8"
+                        },
+                        {
+                          "type": "item",
+                          "height": 40,
+                          "text": "Amulet",
+                          "index": 9,
+                          "count": 5,
+                          "action": "inspect.9"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "separator",
+                  "vertical": true,
+                  "width": 12
+                },
+                {
+                  "type": "column",
+                  "children": [
+                    {
+                      "type": "title",
+                      "height": 36,
+                      "text": "Icon"
+                    },
+                    {
+                      "type": "icon",
+                      "height": 92,
+                      "index": 7
+                    },
+                    {
+                      "type": "progress",
+                      "height": 15,
+                      "bind": "scroll"
+                    },
+                    {
+                      "type": "richText",
+                      "height": 26,
+                      "text": "[link=tab:pages:1]Controls[/link]"
+                    }
+                  ],
+                  "width": 110
+                },
+                {
+                  "type": "scrollbar",
+                  "id": "scroll",
+                  "width": 18,
+                  "value": 36
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "height": 26,
+              "text": "Scroll inside the left column"
+            }
+          ]
+        },
+        {
+          "type": "column",
+          "children": [
+            {
+              "type": "row",
+              "height": 36,
+              "children": [
+                {
+                  "type": "button",
+                  "text": "Show window",
+                  "action": "show:float"
+                },
+                {
+                  "type": "resizeToggle",
+                  "bind": "float",
+                  "text": "Resize"
+                },
+                {
+                  "type": "collapseTitle",
+                  "bind": "float",
+                  "text": "Details"
+                }
+              ]
+            },
+            {
+              "type": "panel",
+              "pad": 16,
+              "children": [
+                {
+                  "type": "panel",
+                  "pad": 12,
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "Nested panels"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "floating",
+              "id": "float",
+              "x": 52,
+              "y": 40,
+              "width": 370,
+              "height": 202,
+              "resizable": true,
+              "text": "Details",
+              "children": [
+                {
+                  "type": "panel",
+                  "pad": 12,
+                  "children": [
+                    {
+                      "type": "panel",
+                      "pad": 10,
+                      "children": [
+                        {
+                          "type": "item",
+                          "index": 9,
+                          "text": "Amulet",
+                          "count": 3
+                        },
+                        {
+                          "type": "progress",
+                          "height": 14,
+                          "value": 70
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "text",
+                  "height": 24,
+                  "text": "Drag title or lower right corner"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "menu": [
+    "@menu.close"
+  ],
+  "actions": [
+    "close"
+  ],
+  "translations": {
+    "en": {
+      "menu.close": "Close window"
+    },
+    "ru": {
+      "menu.close": "Закрыть окно"
+    }
+  }
+}

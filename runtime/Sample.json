@@ -1,0 +1,115 @@
+{
+  "type": "window",
+  "width": 480,
+  "height": 364,
+  "pad": 24,
+  "gap": 8,
+  "codePage": 1251,
+  "locale": "en",
+  "children": [
+    {
+      "type": "title",
+      "height": 36,
+      "text": "@title1"
+    },
+    {
+      "type": "separator",
+      "height": 4
+    },
+    {
+      "type": "list",
+      "id": "items",
+      "rowHeight": 40,
+      "onChange": "show:hint",
+      "children": [
+        {
+          "type": "item",
+          "text": "@item2",
+          "index": 0,
+          "count": 1
+        },
+        {
+          "type": "item",
+          "text": "@item3",
+          "index": 1,
+          "count": 2
+        },
+        {
+          "type": "item",
+          "text": "@item4",
+          "index": 2,
+          "count": 3
+        },
+        {
+          "type": "item",
+          "text": "@item5",
+          "index": 3,
+          "count": 4
+        },
+        {
+          "type": "item",
+          "text": "@item6",
+          "index": 4,
+          "count": 5
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "id": "hint",
+      "hidden": true,
+      "height": 24,
+      "text": "@hint"
+    },
+    {
+      "type": "row",
+      "height": 36,
+      "children": [
+        {
+          "type": "button",
+          "text": "@button7",
+          "action": "toggle:items"
+        },
+        {
+          "type": "button",
+          "text": "@button8",
+          "action": "close"
+        }
+      ]
+    }
+  ],
+  "translations": {
+    "en": {
+      "title1": "Inventory",
+      "item2": "Healing vial",
+      "item3": "Elixir",
+      "item4": "Magic stone",
+      "item5": "Crystal",
+      "item6": "Key",
+      "hint": "Item selected",
+      "button7": "Toggle list",
+      "button8": "Close",
+      "menu.close": "Close window"
+    },
+    "ru": {
+      "title1": "Инвентарь",
+      "item2": "Лечение",
+      "item3": "Эликсир",
+      "item4": "Магический камень",
+      "item5": "Кристалл",
+      "item6": "Ключ",
+      "hint": "Предмет выбран",
+      "button7": "Список",
+      "button8": "Закрыть",
+      "menu.close": "Закрыть окно"
+    }
+  },
+  "menu": [
+    "@button7",
+    "@menu.close"
+  ],
+  "actions": [
+    "toggle:items",
+    "close"
+  ]
+}

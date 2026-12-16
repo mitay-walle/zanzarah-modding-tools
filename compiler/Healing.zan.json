@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "scripts": [
+    {
+      "id": "4-23173793-4",
+      "expected": ";.0.20\n",
+      "source": "// Small heal\nmodifyWizform.0.50\n"
+    },
+    {
+      "id": "4-99D2B4A3-4",
+      "expected": ";.0.50\n",
+      "source": "// Medium heal\nmodifyWizform.0.100\n"
+    }
+  ]
+}

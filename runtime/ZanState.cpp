@@ -1,0 +1,487 @@
+// Optional Steam 743506 state service. Native game saves are opened read-only.
+#define ZANSTATE_BUILD
+#define NOMINMAX
+#include "ZanState.h"
+#include <windows.h>
+#include <bcrypt.h>
+#include <string>
+#include <map>
+#include <vector>
+#include <algorithm>
+#include <stdexcept>
+#include <cstring>
+#include <sstream>
+#include <charconv>
+#pragma comment(lib,"bcrypt.lib")
+using namespace std;
+namespace {
+constexpr size_t limit=1024*1024;
+struct Record { unsigned version=0; map<string,string> values; };
+using Store=map<string,Record>;
+Store stores[2];
+map<string,unsigned> accepted[2];
+bool active=false,globalReady=false,busy=false,migrating=false;
+int upgradeScope=-1;
+string upgradeOwner;
+vector<ZanListener> listeners;
+void check(bool b){if(!b)throw runtime_error("invalid state");}
+bool token(const char* s){
+ if(!s||!*s||strlen(s)>64)return false;
+ return strspn(s,"abcdefghijklmnopqrstuvwxyz0123456789-_.")==strlen(s);
+}
+bool valid(const string& s){
+ return s.size()<=16384 && s.find('\0')==string::npos &&
+  (s.empty()||MultiByteToWideChar(CP_UTF8,MB_ERR_INVALID_CHARS,s.data(),(int)s.size(),nullptr,0)>0);
+}
+wstring gameRoot(){
+ wchar_t buf[MAX_PATH]; DWORD n=GetModuleFileNameW(nullptr,buf,MAX_PATH);
+ check(n>0&&n<MAX_PATH);
+ wstring root(buf,n);
+ root.resize(root.find_last_of(L'\\'));
+ root.resize(root.find_last_of(L'\\'));
+ return root;
+}
+wstring file(int slot,const wchar_t* ext){
+ auto root=gameRoot();
+ wchar_t name[24];
+ if(slot<0)return root+L"\\Save\\ZanGlobals.zmod";
+ check(slot<=9999);
+ swprintf_s(name,L"\\Save\\_%04d.",slot);
+ return root+name+ext;
+}
+void log(int eventId,int slot,const char* result){
+ wchar_t path[MAX_PATH];
+ DWORD n=GetModuleFileNameW(nullptr,path,MAX_PATH);
+ if(!n||n>=MAX_PATH)return;
+ auto slash=wcsrchr(path,L'\\');
+ if(!slash||slash-path>MAX_PATH-20)return;
+ wcscpy_s(slash+1,MAX_PATH-(slash+1-path),L"ZanState.log");
+ FILE* f=nullptr;
+ if(!_wfopen_s(&f,path,L"ab")){
+  SYSTEMTIME now;GetLocalTime(&now);
+  fprintf(f,"%04u-%02u-%02u %02u:%02u:%02u event=%d slot=%d %s\n",now.wYear,now.wMonth,now.wDay,now.wHour,now.wMinute,now.wSecond,eventId,slot,result);
+  fclose(f);
+ }
+}
+string readFile(const wstring& path,DWORD bound,bool optional=false,bool deployed=false){
+ HANDLE h=CreateFileW(path.c_str(),GENERIC_READ,FILE_SHARE_READ,nullptr,OPEN_EXISTING,deployed?FILE_ATTRIBUTE_NORMAL:FILE_FLAG_OPEN_REPARSE_POINT,nullptr);
+ if(h==INVALID_HANDLE_VALUE){if(optional&&(GetLastError()==ERROR_FILE_NOT_FOUND||(deployed&&GetLastError()==ERROR_PATH_NOT_FOUND)))return {};check(false);}
+ string s;
+ try{
+  BY_HANDLE_FILE_INFORMATION info={};
+  check(GetFileInformationByHandle(h,&info)&&!(info.dwFileAttributes&FILE_ATTRIBUTE_REPARSE_POINT)&&!info.nFileSizeHigh&&info.nFileSizeLow>0&&info.nFileSizeLow<=bound);
+  s.resize(info.nFileSizeLow);
+  DWORD got=0;check(ReadFile(h,s.data(),(DWORD)s.size(),&got,nullptr)&&got==s.size());
+ }catch(...){CloseHandle(h);throw;}
+ CloseHandle(h);return s;
+}
+string sha(const string& s){
+ string result(32,0);BCRYPT_ALG_HANDLE alg=nullptr;
+ check(BCryptOpenAlgorithmProvider(&alg,BCRYPT_SHA256_ALGORITHM,nullptr,0)==0);
+ auto status=BCryptHash(alg,nullptr,0,(PUCHAR)s.data(),(ULONG)s.size(),(PUCHAR)result.data(),32);
+ BCryptCloseAlgorithmProvider(alg,0);check(status==0);return result;
+}
+string identity(int slot){
+ if(slot<0)return string(32,0);
+ auto data=readFile(file(slot,L"dat"),64*1024*1024);
+ check(data.size()>=64&&!memcmp(data.data(),"\x08\0\0\0Funatics",12));
+ return sha(data);
+}
+string encode(const Store& db){
+ string body;
+ auto number=[&](unsigned n){body.append((const char*)&n,4);};
+ auto text=[&](const string& s){number((unsigned)s.size());body+=s;check(body.size()<=limit-68);};
+ check(db.size()<=256);number((unsigned)db.size());
+ for(const auto& [owner,r]:db){
+  text(owner);number(r.version);check(r.values.size()<=1024);number((unsigned)r.values.size());
+  for(const auto& [k,v]:r.values){text(k);text(v);}
+ }
+ check(body.size()<=limit-68);return body;
+}
+Store decode(const string& s,const string& id){
+ Store db;
+ if(s.empty())return db;
+ check(s.size()>=72&&s.substr(0,4)=="ZMS1"&&s.substr(36,32)==sha(s.substr(4,32)+s.substr(68)));
+ if(s.substr(4,32)!=id)return db; // A slot was replaced outside the mod manager.
+ size_t at=68;
+ auto number=[&](){unsigned n;check(at+4<=s.size());memcpy(&n,s.data()+at,4);at+=4;return n;};
+ auto text=[&](){unsigned n=number();check(n<=16384&&at+n<=s.size());at+=n;return s.substr(at-n,n);};
+ unsigned count=number();check(count<=256);
+ while(count--){
+  auto owner=text();check(token(owner.c_str())&&valid(owner)&&!db.count(owner));
+  Record& r=db[owner];r.version=number();unsigned n=number();check(n<=1024&&r.version);
+  while(n--){
+   auto k=text(),v=text();check(token(k.c_str())&&valid(k)&&valid(v)&&!r.values.count(k));
+   r.values.emplace(k,v);
+  }
+ }
+ check(at==s.size());return db;
+}
+void persist(int slot,const Store& db){
+ const auto path=file(slot,L"zmod"),temp=path+L".tmp."+to_wstring(GetCurrentProcessId());
+ auto id=identity(slot);
+ const auto old=readFile(path,limit,true);
+ if(old.empty()&&db.empty())return;
+ if(!old.empty())decode(old,id); // Never overwrite an unreadable companion.
+ const string body=encode(db),s="ZMS1"+id+sha(id+body)+body;
+ if(old==s)return;
+ HANDLE h=CreateFileW(temp.c_str(),GENERIC_WRITE,0,nullptr,CREATE_NEW,FILE_ATTRIBUTE_NORMAL,nullptr);
+ check(h!=INVALID_HANDLE_VALUE);
+ DWORD n=0;bool ok=WriteFile(h,s.data(),(DWORD)s.size(),&n,nullptr)&&n==s.size()&&FlushFileBuffers(h);
+ CloseHandle(h);
+ try{
+  check(ok&&readFile(path,limit,true)==old&&identity(slot)==id);
+  check(MoveFileExW(temp.c_str(),path.c_str(),MOVEFILE_REPLACE_EXISTING|MOVEFILE_WRITE_THROUGH)!=0);
+ }catch(...){DeleteFileW(temp.c_str());throw;}
+}
+Store& get(int scope,const char* owner){
+ check(token(owner)&&(scope==ZAN_GLOBAL||(scope==ZAN_SLOT&&active)));
+ if(migrating)check(scope==upgradeScope&&owner==upgradeOwner);
+ if(scope==ZAN_GLOBAL&&!globalReady){
+  stores[1]=decode(readFile(file(-1,L""),limit,true),identity(-1));globalReady=true;
+ }
+ return stores[scope];
+}
+// Read the same Steam scene-change prefix as the Save Games progress reader.
+// Type 6 stores a placed NPC's trigger and modifier. Last assignment wins.
+using Modifiers=map<pair<int,int>,int>;
+Modifiers savedModifiers(int slot){
+ const string data=readFile(file(slot,L"dat"),64*1024*1024);
+ check(data.size()>=64&&!memcmp(data.data(),"\x08\0\0\0Funatics",12));
+ size_t pos=28;
+ auto take=[&](size_t size){
+  check(size<=data.size()-pos);
+  auto p=data.data()+pos;pos+=size;return p;
+ };
+ auto word=[&](){unsigned n;memcpy(&n,take(4),4);return n;};
+ auto text=[&](){auto n=word();check(n<=1024);return string(take(n),n);};
+ text();text();take(8);text();take(8);check(word()==8);take(8);
+ auto count=word();check(count<=10000);
+ Modifiers result;
+ const unsigned sizes[]={4,4,8,4,4,20,8};
+ while(count--){
+  const auto name=text();
+  int scene=-1;
+  if((name.size()==7||(name.size()==8&&!name[7]))&&!_strnicmp(name.data(),"sc_",3)){
+   auto end=name.data()+7;
+   auto r=from_chars(name.data()+3,end,scene);
+   check(r.ec==errc{}&&r.ptr==end);
+  }
+  auto changes=word();check(changes<=100000);
+  while(changes--){
+   const auto type=word();check(type<7);
+   if(type!=6||scene<0){take(sizes[type]);continue;}
+   unsigned trigger=word();int modifier=(int)word();
+   if(trigger<=65535)result[{scene,(int)trigger}]=modifier;
+   check(result.size()<=100000);
+  }
+ }
+ return result;
+}
+// Declarative per-save integer operations. Parse the entire bounded rule file
+// before applying it. A bad owner cannot modify another owner's variables.
+void runRules(int eventId,int slot){
+ try{
+  const auto data=readFile(gameRoot()+L"\\Configs\\ZanState.rules",65536,true,true);
+  if(data.empty())return;
+  check(data.find('\0')==string::npos);
+  struct Rule {int event,amount,expected;string name,op,condition;};
+  map<string,vector<Rule>> byOwner;
+  Modifiers modifiers;bool loaded=false;
+  istringstream input(data);
+  string line;
+  check(getline(input,line)&&(line=="ZANRULES1"||line=="ZANRULES1\r"));
+  unsigned count=0;
+  while(getline(input,line)){
+   istringstream record(line);
+   string owner,extra;Rule r;
+   check(bool(record>>r.event>>owner>>r.name>>r.op>>r.amount>>r.condition>>r.expected));
+   check(!(record>>extra)&&++count<=512&&r.event>=0&&r.event<=3);
+   check(owner.size()>7&&owner.rfind("script.",0)==0&&token(owner.c_str())&&token(r.name.c_str()));
+   if(!r.event){
+    check(r.op=="npc"&&r.condition=="*"&&r.amount>=1&&r.amount<=9999&&r.expected>=0&&r.expected<=65535);
+   }else check((r.op=="add"||r.op=="set")&&(r.condition=="*"||token(r.condition.c_str())));
+   auto& list=byOwner[owner];check(list.size()<128);list.push_back(r);
+  }
+  auto& db=stores[0];
+  for(const auto& [owner,list]:byOwner)try{
+   const auto old=db.find(owner);
+   Record r=old==db.end()?Record{1,{}}:old->second;
+   check(r.version==1);
+   bool changed=false;
+   auto value=[&](const string& key){
+    auto it=r.values.find(key);
+    if(it==r.values.end())return 0;
+    int n=0;auto end=it->second.data()+it->second.size();
+    auto result=from_chars(it->second.data(),end,n);
+    check(result.ec==errc{}&&result.ptr==end);return n;
+   };
+   for(const auto& action:list){
+    if(!action.event){
+     if(!loaded&&eventId!=ZAN_NEW){modifiers=savedModifiers(slot);loaded=true;}
+     const auto it=modifiers.find({action.amount,action.expected});
+     const int stage=it==modifiers.end()?0:it->second;
+     check(stage>=0&&stage<=3);
+     r.values[action.name]=to_string(stage);changed=true;
+     continue;
+    }
+    if(action.event!=eventId)continue;
+    if(action.condition!="*"&&value(action.condition)!=action.expected)continue;
+    long long n=action.amount;
+    if(action.op=="add")n+=value(action.name);
+    check(n>=INT_MIN&&n<=INT_MAX);
+    r.values[action.name]=to_string(n);changed=true;
+   }
+   if(changed){
+    auto next=db;next[owner]=std::move(r);
+    encode(next);db.swap(next);
+   }
+  }catch(...){log(eventId,slot,"script owner skipped");}
+ }catch(...){log(eventId,slot,"script rules rejected");}
+}
+void notify(int ev,int slot){
+ auto copy=listeners;
+ for(auto fn:copy)if(find(listeners.begin(),listeners.end(),fn)!=listeners.end()){
+  try{fn(ev,slot);}catch(...){log(ev,slot,"listener failed");}
+ }
+}
+}
+ZAPI int __cdecl ZanListen(ZanListener fn,int enable){
+ try{
+  if(!fn||migrating)return 0;
+  auto it=find(listeners.begin(),listeners.end(),fn);
+  if(enable&&it==listeners.end())listeners.push_back(fn);
+  if(!enable&&it!=listeners.end())listeners.erase(it);
+  return 1;
+ }catch(...){return 0;}
+}
+ZAPI int __cdecl ZanSchema(int scope,const char* owner,unsigned version,ZanUpgrade upgrade){
+ try{
+  if(!version||migrating)return 0;
+  auto& db=get(scope,owner);
+  accepted[scope].erase(owner);
+  if(!db.count(owner)){
+   check(db.size()<256);db[owner].version=version;
+   try{encode(db);}catch(...){db.erase(owner);throw;}
+   accepted[scope][owner]=version;return 1;
+  }
+  Record& r=db.at(owner);
+  if(r.version==version){accepted[scope][owner]=version;return 1;}
+  if(r.version>version||!upgrade)return 0;
+  auto prior=r;upgradeOwner=owner;upgradeScope=scope;migrating=true;
+  try{check(upgrade(scope,owner,r.version,version)!=0);encode(db);r.version=version;}
+  catch(...){migrating=false;r=std::move(prior);return 0;}
+  migrating=false;accepted[scope][owner]=version;return 1;
+ }catch(...){return 0;}
+}
+ZAPI int __cdecl ZanRead(int scope,const char* owner,const char* key,char* out,unsigned capacity){
+ try{
+  check(token(key));const auto& value=get(scope,owner).at(owner).values.at(key);
+  if(out&&capacity>value.size())memcpy(out,value.c_str(),value.size()+1);
+  return (int)value.size()+1;
+ }catch(...){return 0;}
+}
+ZAPI int __cdecl ZanWrite(int scope,const char* owner,const char* key,const char* value){
+ try{
+  check(token(key));auto& db=get(scope,owner);
+  check(migrating||accepted[scope].at(owner)==db.at(owner).version);
+  auto& vars=db.at(owner).values;
+  if(!value){vars.erase(key);return 1;}
+  check(valid(value));
+  auto prior=vars;vars[key]=value;
+  try{encode(db);}catch(...){vars.swap(prior);throw;}
+  return 1;
+ }catch(...){return 0;}
+}
+ZAPI int __cdecl ZanFlushGlobals(){
+ try{if(migrating)return 0;if(globalReady)persist(-1,stores[1]);return 1;}catch(...){return 0;}
+}
+ZAPI void __cdecl ZanStateV1(int eventId,int slot){
+ if(busy||migrating||slot<0||slot>9999)return;
+ busy=true;
+ try{
+  if(eventId==ZAN_LOAD||eventId==ZAN_NEW){
+   stores[0].clear();accepted[0].clear();active=false;
+   if(eventId==ZAN_LOAD)stores[0]=decode(readFile(file(slot,L"zmod"),limit,true),identity(slot));
+   active=true;runRules(eventId,slot);notify(eventId,slot);
+  }else if(eventId==ZAN_SAVING){
+   check(active);notify(eventId,slot);
+   auto before=stores[0];runRules(eventId,slot);
+   try{persist(slot,stores[0]);}catch(...){stores[0].swap(before);throw;}
+   notify(ZAN_SAVED,slot);
+   if(!ZanFlushGlobals())log(eventId,slot,"global flush failed");
+  }
+  log(eventId,slot,"ok");
+ }catch(...){log(eventId,slot,"state unavailable");try{notify(ZAN_FAILED,slot);}catch(...){}}
+ busy=false;
+}
+
+// Steam 743506. Sample the decoded instruction at dispatch, before it executes.
+// Never follow a stale script pointer outside the synchronous callback.
+namespace {
+const char* commandName(unsigned op){
+ switch(op){
+ case 33:return "say";
+ case 67:return "setModel";
+ case 34:return "choice";
+ case 35:return "waitForUser";
+ case 36:return "label";
+ case 38:return "setCamera";
+ case 37:return "exit";
+ case 39:return "wizform";
+ case 40:return "spell";
+ case 56:return "else";
+ case 41:return "changeWaypoint";
+ case 42:return "fight";
+ case 43:return "lookAtPlayer";
+ case 44:return "changeDatabase";
+ case 45:return "removeNpc";
+ case 46:return "catchWizform";
+ case 48:return "killPlayer";
+ case 53:return "tradingCurrency";
+ case 50:return "tradingItem";
+ case 51:return "tradingSpell";
+ case 52:return "tradingWizform";
+ case 49:return "givePlayerCards";
+ case 66:return "setupGambling";
+ case 54:return "ifPlayerHasCards";
+ case 64:return "ifPlayerHasSpecials";
+ case 61:return "ifTriggerIsActive";
+ case 57:return "removePlayerCards";
+ case 58:return "moveSystem";
+ case 63:return "movementSpeed";
+ case 59:return "modifyWizform";
+ case 60:return "lockUserInput";
+ case 62:return "modifyTrigger";
+ case 65:return "playAnimation";
+ case 68:return "ifIsWizform";
+ case 69:return "startPrelude";
+ case 70:return "npcWizFormEscapes";
+ case 71:return "dance";
+ case 72:return "setGlobal";
+ case 73:return "beginIf_global";
+ case 74:return "talk";
+ case 75:return "goto";
+ case 76:return "gotoRandomLabel";
+ case 77:return "ask";
+ case 78:return "chafferWizForms";
+ case 79:return "setNpcType";
+ case 80:return "deployNpcAtTrigger";
+ case 81:return "delay";
+ case 82:return "gotoLabelByRandom";
+ case 83:return "ifCloseToWaypoint";
+ case 84:return "removeWizForms";
+ case 85:return "ifNpcModifierHasValue";
+ case 86:return "setNpcModifier";
+ case 87:return "defaultWizForm";
+ case 88:return "idle";
+ case 89:return "ifPlayerIsClose";
+ case 90:return "ifNumberOfNpcsIs";
+ case 91:return "startEffect";
+ case 92:return "setTalkLabels";
+ case 93:return "setCollision";
+ case 94:return "tradeWizform";
+ case 95:return "createDynamicItems";
+ case 96:return "playVideo";
+ case 97:return "removeNpcAtTrigger";
+ case 98:return "revive";
+ case 99:return "lookAtTrigger";
+ case 100:return "ifTriggerIsEnabled";
+ case 101:return "playSound";
+ case 102:return "playInArena";
+ case 103:return "startActorEffect";
+ case 104:return "endActorEffect";
+ case 105:return "createSceneObjects";
+ case 106:return "evolveWizForm";
+ case 107:return "removeBehaviour";
+ case 108:return "unlockDoor";
+ case 109:return "endGame";
+ case 110:return "defaultDeck";
+ case 111:return "subGame";
+ case 112:return "modifyEffect";
+ case 113:return "playPlayerAnimation";
+ case 115:return "playAmyVoice";
+ case 114:return "createDynamicModel";
+ case 116:return "deploySound";
+ case 117:return "givePlayerPresent";
+ case 55:return "endIf";
+ default:return nullptr;
+ }
+}
+bool commandText(int kind,const unsigned* vm,char* out){
+ __try{
+  if(kind==1){
+   if(vm[0xb0c/4]!=0)return false;
+   int worldIndex=((const int*)vm[3])[0x40/4];
+   sprintf_s(out,512,"retreat trigger=%d",worldIndex);
+   return true;
+  }
+  const char* name=commandName(vm[2]);
+  if(!name)return false;
+  unsigned pos=vm[1],size=vm[9];
+  const char* code=(const char*)vm[8];
+  if(!code||pos>size||size>262144)return false;
+  unsigned line=1,hash=2166136261u;
+  for(unsigned i=0;i<size;++i){
+   unsigned char c=code[i];
+   if(c==0)break;
+   if(c=='\r')continue;
+   if(i<pos&&c=='\n')++line;
+   hash=(hash^c)*16777619u;
+  }
+  while(pos&&strchr("\r\n \t",code[pos-1])){
+   if(code[--pos]=='\n')--line;
+  }
+  int n=sprintf_s(out,512,"%08X %u %s",hash,line,name);
+  unsigned start=vm[4],end=vm[5];
+  if(end<start||end-start>16*32||(end-start)%16)return false;
+  for(unsigned i=start;i<end&&n<420;i+=16){
+    auto arg=(const unsigned*)i;
+    const char* text=(const char*)arg[1];
+    unsigned len=arg[2];
+    out[n++]='.';
+    if(!text||len>64){out[n++]='?';continue;}
+    for(unsigned j=0;j<len;j++){
+      unsigned char c=text[j];
+      out[n++]=(c>32&&c<127)?char(c):'?';
+    }
+  }
+  out[n]=0;
+  return true;
+ }__except(EXCEPTION_EXECUTE_HANDLER){return false;}
+}
+HANDLE traceHandle=INVALID_HANDLE_VALUE;
+unsigned traceSize=0;
+bool openCommandLog(){
+ wchar_t path[MAX_PATH];
+ DWORD n=GetModuleFileNameW(nullptr,path,MAX_PATH);
+ if(!n||n>=MAX_PATH)return false;
+ auto slash=wcsrchr(path,L'\\');
+ if(!slash||slash-path>MAX_PATH-30)return false;
+ wcscpy_s(slash+1,MAX_PATH-(slash+1-path),L"ZanCommands.log");
+ if(traceHandle!=INVALID_HANDLE_VALUE){
+   CloseHandle(traceHandle);
+   traceHandle=INVALID_HANDLE_VALUE;
+   wchar_t older[MAX_PATH];swprintf_s(older,L"%s.1",path);
+   MoveFileExW(path,older,MOVEFILE_REPLACE_EXISTING);
+ }
+ if(GetFileAttributesW(path)!=INVALID_FILE_ATTRIBUTES&&(GetFileAttributesW(path)&FILE_ATTRIBUTE_REPARSE_POINT))return false;
+ traceHandle=CreateFileW(path,GENERIC_WRITE,FILE_SHARE_READ|FILE_SHARE_DELETE,nullptr,CREATE_ALWAYS,FILE_ATTRIBUTE_NORMAL,nullptr);
+ traceSize=0;
+ return traceHandle!=INVALID_HANDLE_VALUE;
+}
+}
+ZAPI void __cdecl ZanTraceV1(int kind,const unsigned* vm){
+ static volatile LONG writing;
+ if(InterlockedCompareExchange(&writing,1,0))return;
+ DWORD last=GetLastError();
+ char cmd[512]={};
+ if(commandText(kind,vm,cmd)&&((traceHandle!=INVALID_HANDLE_VALUE&&traceSize<8*1024*1024)||openCommandLog())){
+  SYSTEMTIME now;GetSystemTime(&now);
+  char line[640];DWORD sent=0;
+  int n=sprintf_s(line,"%04u-%02u-%02uT%02u:%02u:%02u.%03uZ %lu %s\r\n",now.wYear,now.wMonth,now.wDay,now.wHour,now.wMinute,now.wSecond,now.wMilliseconds,GetCurrentProcessId(),cmd);
+  if(n>0&&WriteFile(traceHandle,line,n,&sent,nullptr))traceSize+=sent;
+ }
+ SetLastError(last);
+ InterlockedExchange(&writing,0);
+}

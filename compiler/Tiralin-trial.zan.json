@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "modId": "tiralin-trial",
+  "handlers": [
+    {
+      "event": "NpcInteraction",
+      "uid": "B517A5B4",
+      "expected": "&.1000\nA.13.-1\n6.1.0.15\n!.2DA23205.0\n#\n\\.-1.-1.0\nJ.98034595\n#\n%\n7\n!.B40B3205.0\n#\nL.3.5\n$.5\nJ.960C7195\n#\n%\n$.6\nJ.BB48A9B5\n#\n%\n$.7\nJ.1484A9B5\n#\n%\n",
+      "quest": {
+        "key": "tiralin",
+        "scene": 232,
+        "trigger": 14,
+        "defeat": {
+          "uid": "7982B534",
+          "scene": 231,
+          "trigger": 55,
+          "expected": "&.1000\n\\.-1.-1.0\nJ.7FB2C535\n#\n).3.4\n-\n"
+        },
+        "reward": {
+          "item": 0,
+          "amount": 5
+        }
+      }
+    }
+  ],
+  "state": [
+    {
+      "event": "Saving",
+      "key": "claimed",
+      "set": 1,
+      "when": {
+        "key": "tiralin",
+        "equals": 3
+      }
+    }
+  ]
+}

@@ -1,0 +1,657 @@
+{
+  "ZanZarah-Russian-Localization-1.3": {
+    "locale": "ru",
+    "files": [
+      {
+        "path": "Data/_fb0x02.fbs",
+        "channel": "interface",
+        "sha256": "4a06d27c8c813de097e6e71a9b6f503377b6da0e27a66e9dfff265f05d9a34f6"
+      },
+      {
+        "path": "Data/_fb0x06.fbs",
+        "channel": "dialogue",
+        "sha256": "d0f5437d777eecd4a09270c47e1fe49b05c4c5ea86ceab609f732f61e861a20f"
+      },
+      {
+        "path": "Resources/AUDIO/SFX/VOICES/AMY/IDL000.WAV",
+        "channel": "voices",
+        "sha256": "fcb11b2a4c61690c2dbb337fa134ee6f5a29f1334a5d81d13bf153c3a85c75cc"
+      },
+      {
+        "path": "Resources/AUDIO/SFX/VOICES/AMY/IDL001.WAV",
+        "channel": "voices",
+        "sha256": "15baed8e226e6c08c5904cddaa91adafcb2256ecc5bf2ebc75e7e5be5e82f494"
+      },
+      {
+        "path": "Resources/AUDIO/SFX/VOICES/AMY/IDL002.WAV",
+        "channel": "voices",
+        "sha256": "f82bf06433cf4901dc1c1fcf4b2f4fa5cb6e9231600ebd20e8ce8c27c116e025"
+      },
+      {
+        "path": "Resources/AUDIO/SFX/VOICES/AMY/JMP00A.WAV",
+        "channel": "voices",
+        "sha256": "22a25e06d9cf1dd8ae1878e319dd900bbd01ee4cd98ca111a319a259b7a2bb60"
+      },
+      {
+        "path": "Resources/AUDIO/SFX/VOICES/AMY/JMP00B.WAV",
+        "channel": "voices",
+        "sha256": "c158255328a41a121603c7e5dc1a3465510e69ee17c01dade3c2cdfafa29d4a0"
+      },
+      {
+        "path": "Resources/AUDIO/SFX/VOICES/AMY/JMS00A.WAV",
+        "channel": "voices",
+        "sha256": "9cffdfd6def40c8d1fa568f99a39e8302a57c09f2013fda9afa05c2a1c12e625"
+      },
+      {
+        "path": "Resources/AUDIO/SFX/VOICES/AMY/KIL00A.WAV",
+        "channel": "voices",
+        "sha256": "0d36241667417d4d7dd6dbaad8622b6aaeb9222e491bbfdb071a2f1154b79c0a"
+      },
+      {
+        "path": "Resources/AUDIO/SFX/VOICES/AMY/KIL00B.WAV",
+        "channel": "voices",
+        "sha256": "f358cb1127e5a18e001103291dcda0dd3a372e18c631bf2971398ed52459f2e4"
+      },
+      {
+        "path": "Resources/AUDIO/SFX/VOICES/AMY/KIL00C.WAV",
+        "channel": "voices",
+        "sha256": "9d17868bcc7a270062b958f31a03ed3a56934b606885fcd7f6c75965bf56251b"
+      },
+      {
+        "path": "Resources/AUDIO/SFX/VOICES/AMY/KIL00D.WAV",
+        "channel": "voices",
+        "sha256": "ea6d28ae5d77497c8ca42c28683e0b9862302e91251d6ad013f086d5742bfc17"
+      },
+      {
+        "path": "Resources/AUDIO/SFX/VOICES/AMY/THD00A.WAV",
+        "channel": "voices",
+        "sha256": "0f3243c517b4ae6b4339fbf7277ba1c22a9da55e5193de82845df4d07716739c"
+      },
+      {
+        "path": "Resources/AUDIO/SFX/VOICES/AMY/THD00B.WAV",
+        "channel": "voices",
+        "sha256": "7133d9669f966a0a6f434679d595380a69484dcd09ff764feb8a572c4fca7e4d"
+      },
+      {
+        "path": "Resources/AUDIO/SFX/VOICES/AMY/TRG00A.WAV",
+        "channel": "voices",
+        "sha256": "67923482a59e561bb0a8ece679c75da9b3cbf5d278ddcb3dbeeafa775b472be0"
+      },
+      {
+        "path": "Resources/AUDIO/SFX/VOICES/AMY/TRG00B.WAV",
+        "channel": "voices",
+        "sha256": "5dbd9a5bd694ac34435ffaa5b440cc6893856a633b4b1a609b0dc46f7bff1cb8"
+      },
+      {
+        "path": "Resources/AUDIO/SFX/VOICES/AMY/TRG01A.WAV",
+        "channel": "voices",
+        "sha256": "761bc8c8cac4ce4b24982fdebc14423393f749b317d5bcda2d2a8145736f21cb"
+      },
+      {
+        "path": "Resources/AUDIO/SFX/VOICES/AMY/TRG01B.WAV",
+        "channel": "voices",
+        "sha256": "78b3ca5257a98f7e124df6d6e9b03e62938d8ad60c9339defcd08bb92103795a"
+      },
+      {
+        "path": "Resources/AUDIO/SFX/VOICES/AMY/TRG01C.WAV",
+        "channel": "voices",
+        "sha256": "1dd6342612e7a1e42f7c769812ed7342c0230499407598efaff6fe29e277aee2"
+      },
+      {
+        "path": "Resources/AUDIO/SFX/VOICES/AMY/TRG01D.WAV",
+        "channel": "voices",
+        "sha256": "63a7b2684b3be79536750e32c9378287cd3aa37d50b1966f3863989ed918cb15"
+      },
+      {
+        "path": "Resources/AUDIO/SFX/VOICES/AMY/TRG02A.WAV",
+        "channel": "voices",
+        "sha256": "778de9bb93adc881a1304890f7a2b41aa78fa9009bd6e1727c074df9e048d89c"
+      },
+      {
+        "path": "Resources/AUDIO/SFX/VOICES/AMY/TRG02B.WAV",
+        "channel": "voices",
+        "sha256": "be730493618a6d65205c8b34acbd9097e41767199f217547c95e558dc5a66e90"
+      },
+      {
+        "path": "Resources/AUDIO/SFX/VOICES/AMY/TRG03A.WAV",
+        "channel": "voices",
+        "sha256": "be3d94376439920abd1782f4b050b377bd44b46a98a0262a79a309f4f2e5c7ab"
+      },
+      {
+        "path": "Resources/AUDIO/SFX/VOICES/AMY/TRG03B.WAV",
+        "channel": "voices",
+        "sha256": "445f2a28620d55b8ea0de775b1cd5fd9246a3ae4fbd35975c6e00cf0bf69ec39"
+      },
+      {
+        "path": "Resources/AUDIO/SFX/VOICES/AMY/TRG04A.WAV",
+        "channel": "voices",
+        "sha256": "a52c0be6fc5cfa61b8f47ea3e464a329a42ad62438f9a638182eb0b114925c62"
+      },
+      {
+        "path": "Resources/AUDIO/SFX/VOICES/AMY/TRG04B.WAV",
+        "channel": "voices",
+        "sha256": "5727fefa6f26374dc2bcdef5de732fe7b125c5a61ee40be718b4289c625eec90"
+      },
+      {
+        "path": "Resources/AUDIO/SFX/VOICES/AMY/TRG04C.WAV",
+        "channel": "voices",
+        "sha256": "941f51a7c296014a7100dde539b2013460c5b3cd7a84a86efce1be58bba1aea1"
+      },
+      {
+        "path": "Resources/AUDIO/SFX/VOICES/AMY/TRG05A.WAV",
+        "channel": "voices",
+        "sha256": "106a8ab591bed4f7881b4f8e614f394a1c526b80163983c0af7ec635b5292e34"
+      },
+      {
+        "path": "Resources/AUDIO/SFX/VOICES/AMY/TRG05B.WAV",
+        "channel": "voices",
+        "sha256": "8a35945f185aa5475f57ced8766d6f71384b5311de5236fe8dc6e720becddbbc"
+      },
+      {
+        "path": "Resources/AUDIO/SFX/VOICES/AMY/TRG06A.WAV",
+        "channel": "voices",
+        "sha256": "ea8249fa538b3315c120125105b7fc35a5dabf1eb98b539703b95d83c42f6eb2"
+      },
+      {
+        "path": "Resources/AUDIO/SFX/VOICES/AMY/TRG06B.WAV",
+        "channel": "voices",
+        "sha256": "5c1fe3161762c82388f0762f20598460f4666af31a15dda389f27ce9472ae17d"
+      },
+      {
+        "path": "Resources/AUDIO/SFX/VOICES/AMY/TRG07A.WAV",
+        "channel": "voices",
+        "sha256": "5855b19421b557dd5848233bfbf96d61a5bb8cf9d81110bc891e99decc29b3d4"
+      },
+      {
+        "path": "Resources/BITMAPS/CLS000M.BMP",
+        "channel": "interface",
+        "sha256": "1a165a48527ba748f8718a515ce375b1a1da36a013e5d90197d2f247427467c0"
+      },
+      {
+        "path": "Resources/BITMAPS/CLS000T.BMP",
+        "channel": "interface",
+        "sha256": "5dd76f7a0581b85c2aa729ea4d0cfe5ad8d53194b4db6d7e090549a4c106ed88"
+      },
+      {
+        "path": "Resources/BITMAPS/CLS001M.BMP",
+        "channel": "interface",
+        "sha256": "632bdd3fe58e97cf66a2c4d0c6b7625a9621acee697e17c51577bd012d5cc732"
+      },
+      {
+        "path": "Resources/BITMAPS/CLS001T.BMP",
+        "channel": "interface",
+        "sha256": "2678f5f16db736f673c4eea6209e0437118abae20f3f0dc1454300ba281c8e52"
+      },
+      {
+        "path": "Resources/BITMAPS/FNT000M.BMP",
+        "channel": "interface",
+        "sha256": "f4997b6b1b857365c8901b459009776de7e7aaccd8e87dcecf54dd1c65f80d8b"
+      },
+      {
+        "path": "Resources/BITMAPS/FNT000T.BMP",
+        "channel": "interface",
+        "sha256": "e9ba1e871d959ae4533ae2e115b8851efb63b01a13c1c4386a415fb36360144b"
+      },
+      {
+        "path": "Resources/BITMAPS/FNT001M.BMP",
+        "channel": "interface",
+        "sha256": "1aa398da0667e4db1fcbeda84cf4f9bc7f432665c7d576cc7ca100de8fa7d5ed"
+      },
+      {
+        "path": "Resources/BITMAPS/FNT001T.BMP",
+        "channel": "interface",
+        "sha256": "fe94a165d0a848ba83b9ff23d008766cc0fc4334a3116e86e2729fde5f0c60da"
+      },
+      {
+        "path": "Resources/BITMAPS/FNT002M.BMP",
+        "channel": "interface",
+        "sha256": "948af818429c2f9ae1161cac38d5f6904197a49dbbf95ef0bee214666191fced"
+      },
+      {
+        "path": "Resources/BITMAPS/FNT002T.BMP",
+        "channel": "interface",
+        "sha256": "948af818429c2f9ae1161cac38d5f6904197a49dbbf95ef0bee214666191fced"
+      },
+      {
+        "path": "Resources/BITMAPS/FNT003M.BMP",
+        "channel": "interface",
+        "sha256": "f4997b6b1b857365c8901b459009776de7e7aaccd8e87dcecf54dd1c65f80d8b"
+      },
+      {
+        "path": "Resources/BITMAPS/FNT003T.BMP",
+        "channel": "interface",
+        "sha256": "91bdab0544a7a6a4fe5f839dca68cc97252ae9c79d086acad33eb24779bac5dc"
+      },
+      {
+        "path": "Resources/BITMAPS/FRM000.BMP",
+        "channel": "interface",
+        "sha256": "8326f389bf132fb51930a8452af775d305afe4141061b122be25ce944839f77b"
+      },
+      {
+        "path": "Resources/BITMAPS/HLP000T.BMP",
+        "channel": "interface",
+        "sha256": "b7ab89b161e36586b7c99ff30650bfd7c261c86baa2bfa364b6063cd00643d61"
+      },
+      {
+        "path": "Resources/BITMAPS/HLP001T.BMP",
+        "channel": "interface",
+        "sha256": "71ccb402431cef36c61958171932ea9e83d685cb01aa76f0bbbeec47628a39da"
+      },
+      {
+        "path": "Resources/BITMAPS/HLP002T.BMP",
+        "channel": "interface",
+        "sha256": "705a083d5cb80c46883ff253902795dc3896339c70da158837134c515a9f245b"
+      },
+      {
+        "path": "Resources/BITMAPS/HLP003T.BMP",
+        "channel": "interface",
+        "sha256": "61bacefa0f077ab49836bb29528dc49c0c0d2e299c05ae553f8c74caebb21938"
+      },
+      {
+        "path": "Resources/BITMAPS/HLP004T.BMP",
+        "channel": "interface",
+        "sha256": "469ffe98e53c5e6d2bd4617bf9300350738632e2bf629d16788744b7d41ed0d9"
+      },
+      {
+        "path": "Resources/BITMAPS/ITM000T.BMP",
+        "channel": "interface",
+        "sha256": "082275bd18848fb6d53e6548d991a3a17b9376196e5ac6902ce790c6b1a9725a"
+      },
+      {
+        "path": "Resources/BITMAPS/PRELUDE0.BMP",
+        "channel": "interface",
+        "sha256": "35741bed15c3f9d5b255a58844fd0b2725fc81f17203257bf1143fb490f7c9b9"
+      },
+      {
+        "path": "Resources/TEXTURES/MISC/BMS000M.BMP",
+        "channel": "interface",
+        "sha256": "32edd6060700520e224ad7047c0f75b94cd3ae00932300f8ea844ca2e6f60194"
+      },
+      {
+        "path": "Resources/TEXTURES/MISC/BMS000M.DDS",
+        "channel": "interface",
+        "sha256": "d262092dc642651f0a0f968a6f5506e5de989ea1f63fbbc14b7affb81532ef5c"
+      },
+      {
+        "path": "Resources/TEXTURES/MISC/BMS000T.BMP",
+        "channel": "interface",
+        "sha256": "198447104d277bee49ed45deca7db8ca1d1b93220c7f5a7784a57fb68f05bc7d"
+      },
+      {
+        "path": "Resources/TEXTURES/MISC/BMS000T.DDS",
+        "channel": "interface",
+        "sha256": "abd542979acf5bcbe70d1d2be84dcc3aa237cb9de4bc6728354002e039d75126"
+      },
+      {
+        "path": "Resources/TEXTURES/MISC/LOG000M.BMP",
+        "channel": "interface",
+        "sha256": "5a2848f21efae55dcd27a2c7d3a9d562f93b77a7a4d37872aec381cd5004a15f"
+      },
+      {
+        "path": "Resources/TEXTURES/MISC/LOG000T.BMP",
+        "channel": "interface",
+        "sha256": "57b3bec3a131bd5c2494aca029983f9ed42b4072834d62d033bc67ed2666c530"
+      },
+      {
+        "path": "Resources/TEXTURES/MISC/LOG000T.DDS",
+        "channel": "interface",
+        "sha256": "db6893e4e3f6d9272f0ef627cfd6bbe6581d0b02c88a96c7e70517d8de7f6d95"
+      },
+      {
+        "path": "Resources/TEXTURES/MODELS/FTR01TP.DDS",
+        "channel": "interface",
+        "sha256": "a6feea5b15410f5b05d6d53e1b52fc6e8592352d5637c89f31e75f0f717a5231"
+      },
+      {
+        "path": "Resources/Videos/_v000.zza",
+        "channel": "movies",
+        "sha256": "fe0a7ae22e9a365fdc1f1c420f9ac86fcfb47832b7b4bef3fd2711e4e79a682f"
+      },
+      {
+        "path": "Resources/Videos/_v001.zza",
+        "channel": "movies",
+        "sha256": "4851922cb872d2f60c576f0a9596039eac25e5d2fab52836ca6cffa338459f56"
+      },
+      {
+        "path": "Resources/Videos/_v002.zza",
+        "channel": "movies",
+        "sha256": "679960ce0ce072ef239272d347250e249bada0663d40b5a400ca6aa46f893c47"
+      },
+      {
+        "path": "Resources/Videos/_v003.zza",
+        "channel": "movies",
+        "sha256": "ff2e770b295dfcbda079d589bb35a1a4c2aef94e619aa1a665506cc709927aff"
+      },
+      {
+        "path": "Resources/Videos/_v004.zza",
+        "channel": "movies",
+        "sha256": "b27bceea9411b547a40ef449482e239db59da1c068e77059aea146e13324e0f0"
+      },
+      {
+        "path": "Resources/Videos/_v005.zza",
+        "channel": "movies",
+        "sha256": "51c6b3d4103bbbb3224630f0e8680a98c00e850f1e55b630b163477ed70f05ee"
+      },
+      {
+        "path": "Resources/Videos/_v006.zza",
+        "channel": "movies",
+        "sha256": "70c435d38ee20f4a33e0e042d295ff1af40bbeb91302984e058fadcd21a4acde"
+      },
+      {
+        "path": "Resources/WORLDS/SC_1412.BSP",
+        "channel": "interface",
+        "sha256": "a594ce47bb35e58885ad0fca39c754bc5ef7c254f22d3fb93cda0e62ce264cbe"
+      },
+      {
+        "path": "Resources/WORLDS/SC_2421.BSP",
+        "channel": "interface",
+        "sha256": "b70926a814fbd6b9ff423bb6b7798b436b98b5c31ea3de75a29d52d28b4aa586"
+      },
+      {
+        "path": "System/ZZBinkLocalized.dll",
+        "channel": "movies",
+        "sha256": "ec1f6e1a84c8bdd0135582cd93d616d4d1e34dce2c329a30020016e8407717bc"
+      },
+      {
+        "path": "Resources/Videos/_v000.zsub",
+        "channel": "captions",
+        "sha256": "b24985e1d8a1397cfef288f3e2530a0f4ec81b31ac1388c2f8a841b82c8cbd0b"
+      },
+      {
+        "path": "Resources/Videos/_v001.zsub",
+        "channel": "captions",
+        "sha256": "16ba502066e84a5f55dcae40d190d035c11c55dda11441598cc0e5766817ec84"
+      },
+      {
+        "path": "Resources/Videos/_v002.zsub",
+        "channel": "captions",
+        "sha256": "c19b2306d4ef36f8421fb4718b33527e67fb950c9aa1161ffb8461848c3be603"
+      },
+      {
+        "path": "Resources/Videos/_v003.zsub",
+        "channel": "captions",
+        "sha256": "8cc970135dfc7c2670deddd6a38cba7831191139ca7e36a37fbaa516e0d2e283"
+      },
+      {
+        "path": "Resources/Videos/_v004.zsub",
+        "channel": "captions",
+        "sha256": "ca4121553221f8c9ac98aa9106db458a6a96999b4f5116d78cffbcb41043f36f"
+      },
+      {
+        "path": "Resources/Videos/_v005.zsub",
+        "channel": "captions",
+        "sha256": "7063fc5ebd2931523f89503a338aef1e045028a12b7d9238c030b45c573ebb2f"
+      },
+      {
+        "path": "Resources/Videos/_v006.zsub",
+        "channel": "captions",
+        "sha256": "d7ce590a0200d05303f59d1df4f9cf1cae4d7f75d51f3c6b002356cca59ac6e0"
+      }
+    ]
+  },
+  "ZanZarahUAtext.zip-3-1-2-1703012386": {
+    "locale": "uk",
+    "files": [
+      {
+        "path": "Data/_fb0x02.fbs",
+        "channel": "interface",
+        "sha256": "aac6dc0623c017d4ced8e74f10008dfef6dc89c25a7959f7aee67a5f73418837"
+      },
+      {
+        "path": "Data/_fb0x06.fbs",
+        "channel": "dialogue",
+        "sha256": "c6e21258465cf6e293640b4ce7324d2e20efa916814bfccafad198418d8ccd06"
+      },
+      {
+        "path": "Resources/BITMAPS/FNT000M.BMP",
+        "channel": "interface",
+        "sha256": "aa97318af772137c7275f39ded525fb7b5f6bbd18625c75cd10091c2693819ed"
+      },
+      {
+        "path": "Resources/BITMAPS/FNT000T.BMP",
+        "channel": "interface",
+        "sha256": "f960ea6dc9afac2510ee61fdc0d9a313924f63774121ccbd1a0fd808ae1a34ab"
+      },
+      {
+        "path": "Resources/BITMAPS/FNT001M.BMP",
+        "channel": "interface",
+        "sha256": "e9c7898ef85150a95890a6777c62e7141ac1ebd72098d4dd76fc913ea761e780"
+      },
+      {
+        "path": "Resources/BITMAPS/FNT001T.BMP",
+        "channel": "interface",
+        "sha256": "fba86917abb2c67f3b723058f4e16b50d1b3e1ab695bb0365a949baafa9b1481"
+      },
+      {
+        "path": "Resources/BITMAPS/FNT002M.BMP",
+        "channel": "interface",
+        "sha256": "5f523b1dd76c6ee771f57b539cc6fb64097bdfaf7141e6fc15df964ad6d74b5d"
+      },
+      {
+        "path": "Resources/BITMAPS/FNT002T.BMP",
+        "channel": "interface",
+        "sha256": "5f523b1dd76c6ee771f57b539cc6fb64097bdfaf7141e6fc15df964ad6d74b5d"
+      },
+      {
+        "path": "Resources/BITMAPS/FNT003M.BMP",
+        "channel": "interface",
+        "sha256": "aa97318af772137c7275f39ded525fb7b5f6bbd18625c75cd10091c2693819ed"
+      },
+      {
+        "path": "Resources/BITMAPS/FNT003T.BMP",
+        "channel": "interface",
+        "sha256": "28ecd1efe1c4c5027958b9bdc8494a11bbbe297989e7ab99c1cd80b9fb045ee5"
+      },
+      {
+        "path": "Resources/BITMAPS/FRM000.BMP",
+        "channel": "interface",
+        "sha256": "3dcef5d30a78ec4b7389fe2eb5ee766ebd9d98a77940d8e4b4eb3f144491ea11"
+      },
+      {
+        "path": "Resources/BITMAPS/HLP000T.BMP",
+        "channel": "interface",
+        "sha256": "18f0720ae50402783125bb03cc2bf6788a33b3c5635c5fcc0ad8fe95d53a334c"
+      },
+      {
+        "path": "Resources/BITMAPS/HLP001T.BMP",
+        "channel": "interface",
+        "sha256": "5eda8f906ecf4a00530b154de293fc2d4f57d7ec7d2db1e789f83d4d892ea355"
+      },
+      {
+        "path": "Resources/BITMAPS/HLP002T.BMP",
+        "channel": "interface",
+        "sha256": "1c69f82006030b6775579bb499d1fd855803508c4800dfe901b5bf9e6b05b76c"
+      },
+      {
+        "path": "Resources/BITMAPS/HLP003T.BMP",
+        "channel": "interface",
+        "sha256": "841381e8b470883560f66dc5c5ddb2cb5893bff923b4d0dfd17d84367a05e4ac"
+      },
+      {
+        "path": "Resources/BITMAPS/HLP004T.BMP",
+        "channel": "interface",
+        "sha256": "b35b61af71725a5cd7308cf63d3ffac4f65ec0541ddf1e2689cd2aef332c6efe"
+      },
+      {
+        "path": "Resources/BITMAPS/PRELUDE0.bmp",
+        "channel": "interface",
+        "sha256": "23aecbe07a3d72ecac83ed9a91c06d38c64c02b00a60b468ce9aa45a877537a1"
+      },
+      {
+        "path": "Resources/BITMAPS/PRELUDE1.BMP",
+        "channel": "interface",
+        "sha256": "a41f4d681aa769ce14fda3d8f96551e556c95acdb5c3536c9402bf72638706fb"
+      },
+      {
+        "path": "Resources/BITMAPS/PRELUDE2.BMP",
+        "channel": "interface",
+        "sha256": "8e1475eff0fd252215143a74f98c8b6c7b445a7975a1ec7c334220e3dcea4957"
+      },
+      {
+        "path": "Resources/TEXTURES/MISC/BMS000M.BMP",
+        "channel": "interface",
+        "sha256": "47f9414ac3b841f572acc1b94013ca77ffb1ef58fbe3c53341978f6d6152c828"
+      },
+      {
+        "path": "Resources/TEXTURES/MISC/BMS000M.dds",
+        "channel": "interface",
+        "sha256": "64ffff8103d10e91e601fe54e8bbe5a3398feb83195eaec8f4ecba608f308926"
+      },
+      {
+        "path": "Resources/TEXTURES/MISC/BMS000T.BMP",
+        "channel": "interface",
+        "sha256": "5b178e036edd45e28cf0dd9acebf033b77c9cdf030b5affb28404ac4868833ea"
+      },
+      {
+        "path": "Resources/TEXTURES/MISC/BMS000T.DDS",
+        "channel": "interface",
+        "sha256": "58d48bc4ea085fc1b21c352fcb7db2cb88b7607125dff1985579fce0604781f3"
+      }
+    ]
+  },
+  "ZanZarahUAaudio.zip-3-1-0-1703013037": {
+    "locale": "uk",
+    "files": [
+      {
+        "path": "Resources/audio/SFX/VOICES/AMY/IDL000.WAV",
+        "channel": "voices",
+        "sha256": "333073c64aa2f4befadd0bab63c820fe7e3cdeb53300dc574509fca9df80f4a3"
+      },
+      {
+        "path": "Resources/audio/SFX/VOICES/AMY/IDL001.WAV",
+        "channel": "voices",
+        "sha256": "2a6c8bbab41eb4e00ab121bc8991daa6a9d98f8082990d2448dbda47debd0cb2"
+      },
+      {
+        "path": "Resources/audio/SFX/VOICES/AMY/IDL002.WAV",
+        "channel": "voices",
+        "sha256": "405e79b7be82955befacb3ae06c598bd8143907250040fb5126bcb3f642e5ff7"
+      },
+      {
+        "path": "Resources/audio/SFX/VOICES/AMY/KIL00C.WAV",
+        "channel": "voices",
+        "sha256": "f17d04c9bc470f129072cf2f9f6b709eb65a9d8ef306d92fba8148012a06edef"
+      },
+      {
+        "path": "Resources/audio/SFX/VOICES/AMY/TRG00B.WAV",
+        "channel": "voices",
+        "sha256": "39005497f3f2e3b0c62c672daa7428797b8e9437c60758a7f798511d32267b6d"
+      },
+      {
+        "path": "Resources/audio/SFX/VOICES/AMY/TRG01A.WAV",
+        "channel": "voices",
+        "sha256": "59dba98d9ed5399b1d85343436191dbc8f36ac35b336a8b8afd91f2a16a04e77"
+      },
+      {
+        "path": "Resources/audio/SFX/VOICES/AMY/TRG01B.WAV",
+        "channel": "voices",
+        "sha256": "f0c485b49c662403d20eab9ece77e908cb948c17cc8fd96621d1d449f91a8a02"
+      },
+      {
+        "path": "Resources/audio/SFX/VOICES/AMY/TRG01C.WAV",
+        "channel": "voices",
+        "sha256": "dd18235fa34039570488012c4a27b46b6aada4c7d6379a7b756e493e9c637a99"
+      },
+      {
+        "path": "Resources/audio/SFX/VOICES/AMY/TRG01D.WAV",
+        "channel": "voices",
+        "sha256": "502812a3697c24675c92f1cf67ce29735930b53414a8448cecce35a79d779979"
+      },
+      {
+        "path": "Resources/audio/SFX/VOICES/AMY/TRG02A.WAV",
+        "channel": "voices",
+        "sha256": "3f36a8682ebba2a831d58e5a1aa0bbebc2ebc7c331728fb61eb9eb002b6e0494"
+      },
+      {
+        "path": "Resources/audio/SFX/VOICES/AMY/TRG02B.WAV",
+        "channel": "voices",
+        "sha256": "3cce04da64a301eef5833975b56b6287959f7f138ca87a5c9f26a8a154d9d41e"
+      },
+      {
+        "path": "Resources/audio/SFX/VOICES/AMY/TRG03A.WAV",
+        "channel": "voices",
+        "sha256": "0403fcca96acd37ef95f8705d6542dd875c2ed74f32c83128b967ded4dfd7bc7"
+      },
+      {
+        "path": "Resources/audio/SFX/VOICES/AMY/TRG03B.WAV",
+        "channel": "voices",
+        "sha256": "819bc7606f4372ce4c585b991526b84a5053153f5784edd238b31deffb203a51"
+      },
+      {
+        "path": "Resources/audio/SFX/VOICES/AMY/TRG04A.WAV",
+        "channel": "voices",
+        "sha256": "858fb2b1e00c699dbb97904cffdc7a84e350860f92d170f0f375a831af169ddf"
+      },
+      {
+        "path": "Resources/audio/SFX/VOICES/AMY/TRG04B.WAV",
+        "channel": "voices",
+        "sha256": "56c662a7af9d86d6991138bdde3079b4739d9dfb3639408d7dc1b91a05eb16ac"
+      },
+      {
+        "path": "Resources/audio/SFX/VOICES/AMY/TRG04C.WAV",
+        "channel": "voices",
+        "sha256": "248d4222935c70df041bd7e0ce760a89285c96c7a924b991b346ed88b0faee88"
+      },
+      {
+        "path": "Resources/audio/SFX/VOICES/AMY/TRG05A.WAV",
+        "channel": "voices",
+        "sha256": "e091efec436ea32a5c961439fd6e6041f427b43f2ef0069868911b9921aa93be"
+      },
+      {
+        "path": "Resources/audio/SFX/VOICES/AMY/TRG05B.WAV",
+        "channel": "voices",
+        "sha256": "22255690fa09ecb155b6e3942adc1fb2c06271a0acffb2d6c181228042ae642d"
+      },
+      {
+        "path": "Resources/audio/SFX/VOICES/AMY/TRG06A.wav",
+        "channel": "voices",
+        "sha256": "f9845359434d6c0598c7916730e1a20c219f4f559ced0fb264579cc9b513bb13"
+      },
+      {
+        "path": "Resources/audio/SFX/VOICES/AMY/TRG06B.WAV",
+        "channel": "voices",
+        "sha256": "ef8e8b76e9ea287e0eab9c57eba63d22cc4dd0b7fb3011f7eeab8f944b6a9fee"
+      },
+      {
+        "path": "Resources/audio/SFX/VOICES/AMY/TRG07A.WAV",
+        "channel": "voices",
+        "sha256": "1a1c35a00d17027c3fc37acd70f0bd46acecbc041e03c40e0888e18865c8aafe"
+      },
+      {
+        "path": "Resources/Videos/_v000.bik",
+        "channel": "movies",
+        "sha256": "d41baf40abbe3f4b63c63c942725cca791fe506cac603d9ad1efbaa7cf6cfe4f"
+      },
+      {
+        "path": "Resources/Videos/_v001.bik",
+        "channel": "movies",
+        "sha256": "b63e33a382ffaed455d26dccddb7a4c9a69241cbde0db8e9abc17134d7efc7d4"
+      },
+      {
+        "path": "Resources/Videos/_v002.bik",
+        "channel": "movies",
+        "sha256": "9e170d23847cd549416e0d1c8ebb7aa1d92576481fc5c400b4ff9599cfc583d9"
+      },
+      {
+        "path": "Resources/Videos/_v003.bik",
+        "channel": "movies",
+        "sha256": "73863c643cb3e8d3a962a753bcf53fc28214b891d525f61840c04807982c0a1a"
+      },
+      {
+        "path": "Resources/Videos/_v004.bik",
+        "channel": "movies",
+        "sha256": "72a1a7594faa6225237933ac7029e8782014eea59990b98c12f2ed81a2751a15"
+      },
+      {
+        "path": "Resources/Videos/_v005.bik",
+        "channel": "movies",
+        "sha256": "352b62e126cd57d646c53294ed42bdac7a166f7bcd985e4dc1fe0cabffef8d30"
+      },
+      {
+        "path": "Resources/Videos/_v006.bik",
+        "channel": "movies",
+        "sha256": "bc2ce325bc3239ae1c143965de369b38b3496b7f2ad649a3d59dee33d7479740"
+      }
+    ]
+  }
+}

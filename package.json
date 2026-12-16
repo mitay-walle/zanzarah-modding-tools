@@ -1,0 +1,13 @@
+{
+  "name": "zanzarah-modding-tools",
+  "version": "1.8.28",
+  "private": true,
+  "scripts": {
+    "test": "node --test compiler/scenes.test.cjs",
+    "test:game": "node --test compiler/merge.test.cjs compiler/events.test.cjs compiler/native.test.cjs"
+  },
+  "dependencies": {
+    "jszip": "3.10.1"
+  },
+  "license": "GPL-3.0-only"
+}
