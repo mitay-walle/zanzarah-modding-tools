@@ -32,3 +32,34 @@ assert.deepEqual(api.ifState(1,[api.reward(1,0,59),api.setState(2)],[api.fight(2
 assert.deepEqual(api.hasCards([1,0,70],['exit']),['ifPlayerHasCards.1.0.70','exit','endIf'])
 assert.throws(()=>api.randomDeck([]),/decks/)
 console.log('Trigger order, duplicate IDs, Vortex winners, stale base and native author commands passed')
+
+const {models}=require('./scenes.cjs')
+const record=Buffer.alloc(8+3+46)
+record.writeUInt32LE(7);record.writeUInt32LE(3,4);record.write('abc',8)
+const scn=Buffer.concat([Buffer.from([11,0,0,0]),Buffer.from('[Models_v3]'),Buffer.from([2,0,0,0]),record,record,base])
+function modelPatch(modId,values){
+ return {modId,scenes:[{name:'sc_0203',sha256:createHash('sha256').update(scn).digest('hex'),
+ models:[{section:'Models_v3',key:'7:1',values}]}]}
+}
+function combine(...mods){
+ const files={},report=[]
+ combineScenes('.',mods,files,report,()=>scn)
+ const data=files['Resources/Worlds/sc_0203.scn']
+ assert.ok(split(data).rows.get('7:0').equals(split(base).rows.get('7:0')))
+ const rows=models(data,'Models_v3').rows
+ assert.equal(rows.get('7:0').name,'abc')
+ assert.equal(rows.get('7:0').body.readFloatLE(),0)
+ return {row:rows.get('7:1'),report}
+}
+const rename=modelPatch('rename',{name:'longer'}),move=modelPatch('move',{position:[3,2,1]})
+for(const order of [[rename,move],[move,rename]]){
+ const {row,report}=combine(...order)
+ assert.equal(row.name,'longer');assert.equal(row.body.readFloatLE(),3);assert.equal(report.length,0)
+}
+const other=modelPatch('other',{name:'different'})
+assert.equal(combine(rename,other).row.name,'different')
+assert.equal(combine(other,rename).row.name,'longer')
+assert.equal(combine(other,rename).report.length,1)
+assert.throws(()=>combine(modelPatch('invalid',{position:[1,Infinity,2]})),/position/)
+assert.throws(()=>combine(modelPatch('invalid',{name:'../foo'})),/name/)
+assert.throws(()=>combine(move,move),/conflict/)

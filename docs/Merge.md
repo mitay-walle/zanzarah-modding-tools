@@ -64,3 +64,15 @@ Use Modding Foundation 1.8.32 and game extension 0.0.78 or later. Put the PNG ne
 Use an existing UID to replace its portrait. For a new fairy, add its database row with the same UID and omit `values.cardId`. Supply portraits for every new fairy in the merged profile. Keep the mod ID and UID stable. Vortex order decides which portrait wins. The compiler crops the center to fill the square.
 
 The extension keeps reservations beside the staging folder in `ZanFairyIds/zanzarahthehiddenportal/<profile-id>.json`. Keep this file when moving staging. Disabling a mod leaves its numbers reserved. Restore the mod before loading a save that owns its fairies. Reservations do not repair missing records or migrate old saves.
+
+## Static scene models
+
+Foundation 1.8.34 and extension 0.0.80 merge individual fields in Models_v3 and FOModels_v4. Use the same scene name and unmodified SHA-256 as trigger edits. Add a models array to that scene. Trigger edits are optional.
+
+    "models": [
+      {"section":"Models_v3","key":"35:0","values":{"position":[357,184,402]}}
+    ]
+
+Keys use the object ID and its zero-based occurrence in the original section. Vortex order decides overlapping fields. A vector counts as one field. The model name, position, direction and packed color merge independently. Models_v3 also has scale. FOModels_v4 has five parameters.
+
+For insertion set add to true and provide all fields plus flags, the remaining 6 or 11 bytes as hex. Use the next occurrence number and optionally a before key from the original section. The compiler rejects inserts that would renumber an existing occurrence. Dynamic models and behavior references remain separate.

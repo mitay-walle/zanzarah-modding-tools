@@ -46,7 +46,7 @@ for(const clash of [false,true]){
   added.uid='FEA000A0';added.values.cardId=188*65536+512
   database.add=[added];icons[0].uid=added.uid
  }
- const probe={version:1,modId,database,icons,scenes:[{...scene,edits:[edit]}]}
+ const probe={version:1,modId,database,icons,scenes:[{name:scene.name,sha256:scene.sha256,edits:[edit]}]}
  const art=fs.readFileSync(path.join(project,mod.icons[1].file))
  fs.writeFileSync(path.join(dir,icon),art)
  fs.writeFileSync(path.join(dir,modId+'.zan.json'),JSON.stringify(probe,null,2))
