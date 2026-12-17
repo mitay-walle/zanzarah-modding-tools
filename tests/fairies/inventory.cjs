@@ -34,6 +34,8 @@ function mapSave(bytes,oldRows,newRows){
  }
  return copy
 }
+module.exports={inventory,mapSave}
+if(require.main!==module)return
 const both=compile(assign([a,b])),onlyB=compile(assign([b])),reverse=compile(assign([b,a]))
 function substitute(bytes,mods){
  const copy=Buffer.from(bytes)
