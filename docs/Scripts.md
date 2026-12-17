@@ -94,7 +94,7 @@ the same table conflict. Combine their script entries into one source project
 and rebuild from a clean base. Share the source to avoid distributing game data.
 Dialogue table 06 is read only.
 
-## Build from the installed Modding Tools folder
+## Build from the installed Modding Foundation folder
 
 From System/ZanScripts run this with Node.js and a new output path.
 

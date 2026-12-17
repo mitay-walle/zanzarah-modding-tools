@@ -1,6 +1,6 @@
 # Shared mod save data v1
 
-Steam build 743506, Modding Tools 1.8.13 and game extension 0.0.42. The optional service loads when the game starts a new character, loads a slot or saves. The game writes its own DAT. The service never edits that file.
+Steam build 743506, Modding Foundation 1.8.13 and game extension 0.0.42. The optional service loads when the game starts a new character, loads a slot or saves. The game writes its own DAT. The service never edits that file.
 
 ## Players
 

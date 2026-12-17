@@ -2,7 +2,7 @@
 
 ## Players
 
-Install compatible Modding Tools and individual source mods in Vortex. Enable the ones you want. Use the Vortex conflict dialog to set Before / After rules and deploy. The later mod wins when two mods change the same field, pixel or WAV clip. Independent fields and pixels combine. Compatible subscriptions run in Vortex order, then the original script runs once.
+Install compatible Modding Foundation and individual source mods in Vortex. Enable the ones you want. Use the Vortex conflict dialog to set Before / After rules and deploy. The later mod wins when two mods change the same field, pixel or WAV clip. Independent fields and pixels combine. Compatible subscriptions run in Vortex order, then the original script runs once.
 
 Keep the chosen language and graphics packs enabled as the base. Disable older compiled copies of the same changes. If a patch reports a mismatched original value or asset hash, use a matching base version. Ordinary whole-file replacements follow Vortex rules. One texture can trigger a Vortex conflict even when edits touch different pixels.
 
@@ -28,7 +28,7 @@ The generator records a SHA-256 base check and changed pixels for uncompressed 2
 
 ## Adding records
 
-Use Modding Tools 1.8.18 and game extension 0.0.47 or newer. Save the JSON source as UTF-8. Choose ru for a Windows-1251 game database or en for Windows-1252. The compiler rejects malformed UTF-8 and characters that cannot be stored in that database. Fix the indicated field or select the correct base language before trying again.
+Use Modding Foundation 1.8.18 and game extension 0.0.47 or newer. Save the JSON source as UTF-8. Choose ru for a Windows-1251 game database or en for Windows-1252. The compiler rejects malformed UTF-8 and characters that cannot be stored in that database. Fix the indicated field or select the correct base language before trying again.
 
 This example adds a text entry on Steam build 743506. It becomes visible when a mod refers to its UID.
 

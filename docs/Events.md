@@ -1,12 +1,12 @@
 # Native event mods v1
 
-Modding Tools combines subscriptions before exporting one patch. The game runs the resulting native instructions when the event occurs. No background service or JavaScript runs in game.
+Modding Foundation combines subscriptions before exporting one patch. The game runs the resulting native instructions when the event occurs. No background service or JavaScript runs in game.
 
 For automatic deployment, put each subscription in its own ZIP and follow [Merge mods](Merge.md). The CLI below is available for offline builds.
 
 ## Linked quests
 
-Requires Modding Tools 1.8.21 and game extension 0.0.51. Start with the local Tiralin example in [Tiralin-trial.zan.json](Tiralin-trial.zan.json). This example targets the stock Steam NPCs, with Russian Localization 1.3. Keep it separate from a campaign that replaces those scripts.
+Requires Modding Foundation 1.8.21 and game extension 0.0.51. Start with the local Tiralin example in [Tiralin-trial.zan.json](Tiralin-trial.zan.json). This example targets the stock Steam NPCs, with Russian Localization 1.3. Keep it separate from a campaign that replaces those scripts.
 
 A single NpcInteraction handler can own a giver and a defeat target. Set quest.key to the name used by save rules. Set quest.scene and quest.trigger to the giver's placement. Set quest.defeat to the opponent's uid, scene, trigger and expected Defeated script. The handler's expected field still checks the giver's Trigger script. Supply a reward item and amount. Optional when and commands run only at acceptance.
 
@@ -27,7 +27,7 @@ Local reference for reward commands is Studio's zzdocs snapshot at revision 85fa
 
 ## Conditional quests
 
-Use game extension 0.0.49 with Modding Tools 1.8.20. The example below is a compiler fixture for a stock NPC. Verify the NPC's initial modifier and scene placement in game before using it. A modifier belongs to the placed NPC, so the same NPC template in different scenes can award separately.
+Use game extension 0.0.49 with Modding Foundation 1.8.20. The example below is a compiler fixture for a stock NPC. Verify the NPC's initial modifier and scene placement in game before using it. A modifier belongs to the placed NPC, so the same NPC template in different scenes can award separately.
 
     {
       "version": 1,
