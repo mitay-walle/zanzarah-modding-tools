@@ -54,3 +54,13 @@ Extension 0.0.48 and Tools 1.8.19 support a scenes array. Supply the scene name 
 For campaign authors, database.sequence entries contain db, sha256, remove and order. The digest covers the original table. Removed UIDs must exist. Recreate a removed record with add to change its layout. Supply the intended UID order. Additional mods' records append after it.
 
 Use author.cjs offline to build native script arrays. randomDeck creates alternative fairy decks. ifState, setState and hasCards use native NPC and inventory conditions. reward and fight emit native commands. These helpers use game commands and their original persistence rules. Ship the generated JSON only. No JavaScript runs in the game.
+
+## Fairy portraits and profile numbers
+
+Use Modding Foundation 1.8.32 and game extension 0.0.78 or later. Put the PNG next to the source under `icons/`. Add this top-level property to the mod JSON.
+
+    "icons": [{"db": 1, "uid": "FEA000B0", "file": "icons/FEA000B0.png"}]
+
+Use an existing UID to replace its portrait. For a new fairy, add its database row with the same UID and omit `values.cardId`. Supply portraits for every new fairy in the merged profile. Keep the mod ID and UID stable. Vortex order decides which portrait wins. The compiler crops the center to fill the square.
+
+The extension keeps reservations beside the staging folder in `ZanFairyIds/zanzarahthehiddenportal/<profile-id>.json`. Keep this file when moving staging. Disabling a mod leaves its numbers reserved. Restore the mod before loading a save that owns its fairies. Reservations do not repair missing records or migrate old saves.
