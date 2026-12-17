@@ -145,7 +145,7 @@ Store& get(int scope,const char* owner){
 // Read the same Steam scene-change prefix as the Save Games progress reader.
 // Type 6 stores a placed NPC's trigger and modifier. Last assignment wins.
 using Modifiers=map<pair<int,int>,int>;
-Modifiers savedModifiers(int slot){
+Modifiers savedModifiers(int slot,vector<pair<unsigned,unsigned>>* fairies=nullptr){
  const string data=readFile(file(slot,L"dat"),64*1024*1024);
  check(data.size()>=64&&!memcmp(data.data(),"\x08\0\0\0Funatics",12));
  size_t pos=28;
@@ -176,7 +176,59 @@ Modifiers savedModifiers(int slot){
    check(result.size()<=100000);
   }
  }
+ if(fairies){
+  auto cards=word();check(cards<=100000);
+  while(cards--){
+   auto card=word();word();auto uid=word();take(5);
+   switch((card>>8)&255){
+    case 0:break;
+    case 1:take(8);break;
+    case 2:take(88);text();fairies->emplace_back(uid,card);break;
+    default:check(false);
+   }
+  }
+ }
  return result;
+}
+// Steam table 1, fourth cell: integer CardId, column 4.
+map<unsigned,unsigned> fairyCards(){
+ const auto data=readFile(gameRoot()+L"\\Data\\_fb0x01.fbs",32*1024*1024,false,true);
+ size_t pos=0;
+ auto word=[&](){check(data.size()-pos>=4);unsigned n;memcpy(&n,data.data()+pos,4);pos+=4;return n;};
+ map<unsigned,unsigned> table;
+ auto count=word();check(count>0&&count<=65536);
+ while(count--){
+  const auto uid=word(),fields=word();check(fields>=4&&fields<=128);
+  for(unsigned i=0;i<fields;++i){
+   const auto type=word(),column=word(),size=word();check(size<=data.size()-pos);
+   if(i==3){
+    check(type==1&&column==4&&size==4);
+    check(table.emplace(uid,word()).second);
+   }else pos+=size;
+  }
+ }
+ check(pos==data.size());return table;
+}
+int blocked(int slot){
+ if(slot<0||slot>9999)return 0;
+ try{
+  // A vacant slot is the native New Game path.
+  const auto path=file(slot,L"dat");
+  if(GetFileAttributesW(path.c_str())==INVALID_FILE_ATTRIBUTES&&GetLastError()==ERROR_FILE_NOT_FOUND)return 0;
+  vector<pair<unsigned,unsigned>> fairies;
+  savedModifiers(slot,&fairies);
+  if(!fairies.empty()){
+   const auto table=fairyCards();
+   for(auto [uid,card]:fairies){
+    auto row=table.find(uid);
+    if(row!=table.end()&&row->second==card)continue;
+    char msg[180];
+    sprintf_s(msg,"load blocked: fairy %08X saved=%u current=%d. Restore the matching mods in Vortex.",uid,card>>16,row==table.end()?-1:int(row->second>>16));
+    log(6,slot,msg);return 1;
+   }
+  }
+  log(6,slot,"inventory verified");return 0;
+ }catch(...){log(6,slot,"load blocked: unreadable save or fairy table");return 1;}
 }
 // Declarative per-save integer operations. Parse the entire bounded rule file
 // before applying it. A bad owner cannot modify another owner's variables.
@@ -314,6 +366,12 @@ ZAPI void __cdecl ZanStateV1(int eventId,int slot){
   log(eventId,slot,"ok");
  }catch(...){log(eventId,slot,"state unavailable");try{notify(ZAN_FAILED,slot);}catch(...){}}
  busy=false;
+}
+
+// Only the pre-load probe has a return value. Preserve the v1 listener ABI.
+ZAPI int __cdecl ZanStateV2(int eventId,int slot){
+ if(eventId==6)return blocked(slot);
+ ZanStateV1(eventId,slot);return 0;
 }
 
 // Steam 743506. Sample the decoded instruction at dispatch, before it executes.

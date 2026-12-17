@@ -54,3 +54,9 @@ A linked quest mirrors its giver modifier to quest.key before save rules run. Us
 ## Command history
 
 With Tools 1.8.26 and extension 0.0.58, Vortex Game Logs shows up to five dispatches or camera steps before a native trace. Open command log reads System/ZanCommands.log. Each entry contains UTC time, process ID, script fingerprint, line and decoded command or the retreat trigger index. The file rotates at 8 MiB and starts fresh on first dispatch per run. Command entries mark dispatch, not successful completion. From 0.0.63 the logger observes native retreat without changing the camera or NPC cleanup. Studio reports ZZ001 on hazardous fights.
+
+## Fairy checks before loading
+
+Steam 743506 with Foundation 1.8.33 and game extension 0.0.79 checks character selection and startup loads before the game restores inventory. Each saved fairy must match both the UID and CardId in the deployed table. A missing fairy, changed card or unreadable inventory blocks the slot. Empty slots still open New Game.
+
+For a blocked slot, restore the original campaign or enable the missing mod and deploy again. Keep the DAT unchanged. System/ZanState.log records event 6 with the zero-based slot, UID and saved/current numbers. A current number of -1 means the UID is missing. Vortex displays one-based slots and can identify the owning mod when the profile has a matching reservation. This check does not migrate saves or verify spells.

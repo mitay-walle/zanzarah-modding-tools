@@ -6,6 +6,7 @@
 #include <string>
 extern "C" __declspec(dllimport) void __cdecl ZanStateV1(int,int);
 extern "C" __declspec(dllimport) void __cdecl ZanTraceV1(int,const unsigned*);
+extern "C" __declspec(dllimport) int __cdecl ZanStateV2(int,int);
 static int events[6];
 void listen(int id,int){events[id]++;}
 int change(int scope,const char* owner,unsigned from,unsigned to){
@@ -17,6 +18,7 @@ std::string value(const char* owner,int scope=0){
  char s[80]={};assert(ZanRead(scope,owner,"quest",s,sizeof(s)));return s;
 }
 int main(int argc,char** argv){
+ if(argc==2&&!strcmp(argv[1],"--guard"))return ZanStateV2(6,0);
  if(argc==2&&!strcmp(argv[1],"--commands")){
   unsigned vm[10]={};
   const char code[]="&.1006\r\n*.23.0\r\n";
