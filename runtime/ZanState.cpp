@@ -145,8 +145,8 @@ Store& get(int scope,const char* owner){
 // Read the same Steam scene-change prefix as the Save Games progress reader.
 // Type 6 stores a placed NPC's trigger and modifier. Last assignment wins.
 using Modifiers=map<pair<int,int>,int>;
-Modifiers savedModifiers(int slot,vector<pair<unsigned,unsigned>>* fairies=nullptr){
- const string data=readFile(file(slot,L"dat"),64*1024*1024);
+Modifiers savedModifiers(int slot,size_t* cards=nullptr,string* snapshot=nullptr){
+ string data=readFile(file(slot,L"dat"),64*1024*1024);
  check(data.size()>=64&&!memcmp(data.data(),"\x08\0\0\0Funatics",12));
  size_t pos=28;
  auto take=[&](size_t size){
@@ -176,60 +176,192 @@ Modifiers savedModifiers(int slot,vector<pair<unsigned,unsigned>>* fairies=nullp
    check(result.size()<=100000);
   }
  }
- if(fairies){
-  auto cards=word();check(cards<=100000);
-  while(cards--){
-   auto card=word();word();auto uid=word();take(5);
-   switch((card>>8)&255){
-    case 0:break;
-    case 1:take(8);break;
-    case 2:take(88);text();fairies->emplace_back(uid,card);break;
-    default:check(false);
-   }
-  }
- }
+ if(cards){*cards=pos;snapshot->swap(data);}
  return result;
 }
-// Steam table 1, fourth cell: integer CardId, column 4.
-map<unsigned,unsigned> fairyCards(){
- const auto data=readFile(gameRoot()+L"\\Data\\_fb0x01.fbs",32*1024*1024,false,true);
+// CardId is column 4 in each Steam inventory table. A UID alone is
+// insufficient when another mod has reused the row or changed its card.
+map<unsigned,unsigned> cardTable(int type){
+ const wchar_t* tables[]={L"04",L"03",L"01"};
+ const auto data=readFile(gameRoot()+L"\\Data\\_fb0x"+tables[type]+L".fbs",32*1024*1024,false,true);
  size_t pos=0;
  auto word=[&](){check(data.size()-pos>=4);unsigned n;memcpy(&n,data.data()+pos,4);pos+=4;return n;};
  map<unsigned,unsigned> table;
  auto count=word();check(count>0&&count<=65536);
  while(count--){
-  const auto uid=word(),fields=word();check(fields>=4&&fields<=128);
+  const auto uid=word(),fields=word();check(fields>=2&&fields<=128);
   for(unsigned i=0;i<fields;++i){
-   const auto type=word(),column=word(),size=word();check(size<=data.size()-pos);
-   if(i==3){
-    check(type==1&&column==4&&size==4);
+   const auto t=word(),column=word(),size=word();check(size<=data.size()-pos);
+   if(column==4){
+    check(t==1&&size==4);
     check(table.emplace(uid,word()).second);
    }else pos+=size;
   }
+  check(table.count(uid));
  }
  check(pos==data.size());return table;
 }
+struct Card {
+ size_t begin,end;
+ unsigned index,type;
+ bool lost;
+};
+unsigned get32(const string& s,size_t p){
+ check(p<=s.size()&&s.size()-p>=4);unsigned n;memcpy(&n,s.data()+p,4);return n;
+}
+void put32(string& s,size_t p,unsigned n){check(p+4<=s.size());memcpy(s.data()+p,&n,4);}
+string recoverInventory(const string& data,size_t countAt,int slot,bool& lostSpell){
+ map<unsigned,unsigned> tables[3];
+ vector<Card> cards;
+ map<unsigned,unsigned> types;
+ unsigned count=get32(data,countAt);check(count<=100000);
+ size_t p=countAt+4;
+ unsigned lost=0;bool lostFairy=false;map<unsigned,bool> removed;
+ for(unsigned i=0;i<count;i++){
+  const auto start=p;
+  unsigned id=get32(data,p),index=get32(data,p+4),uid=get32(data,p+8),type=(id>>8)&255;
+  check(type<=2&&types.emplace(index,type).second);
+  p+=17;
+  if(type==1)p+=8;
+  if(type==2){p+=88;auto length=get32(data,p);check(length<=1024);p+=4+length;}
+  check(p<=data.size());
+  auto& table=tables[type];if(table.empty())table=cardTable(type);
+  auto it=table.find(uid);
+  bool missing=it==table.end()||it->second!=id;
+  if(missing){
+   char msg[128];sprintf_s(msg,"inventory mismatch type=%u uid=%08X saved=%u current=%d",type,uid,id>>16,it==table.end()?-1:int(it->second>>16));
+   log(6,slot,msg);
+   check(type!=0);++lost;removed[index]=true;if(type==1)lostSpell=true;else lostFairy=true;
+  }
+  cards.push_back({start,p,index,type,missing});
+ }
+ check(data.size()-p==408&&get32(data,p+8)==49);
+ map<unsigned,bool> spells;
+ map<unsigned,size_t> team;
+ for(const auto& c:cards)if(c.type==2){
+  // atIndex is a stable key, not the ordinal in the serialized array.
+  for(int j=0;j<4;j++){
+   auto key=get32(data,c.begin+53+j*4);
+   if(key==UINT_MAX)continue;
+   check(types.count(key)&&types.at(key)==1&&spells.emplace(key,c.lost).second);
+  }
+  auto slot=get32(data,c.begin+69);
+  if(!c.lost&&slot!=UINT_MAX)check(slot<5&&team.emplace(slot,c.begin).second);
+ }
+ if(!lost)return {};check(lostFairy);
+ string repaired=data;
+ // Preserve remaining active fairies in order and release the orphan spells.
+ unsigned rank=0;
+ for(auto [slot,at]:team)put32(repaired,at+69,rank++);
+ put32(repaired,countAt,count-lost);
+ string out=repaired.substr(0,countAt+4);
+ for(const auto& c:cards)if(!c.lost){
+  if(c.type==2)for(int j=0;j<4;j++){auto at=c.begin+53+j*4;if(removed.count(get32(data,at)))put32(repaired,at,UINT_MAX);}
+  if(c.type==1&&spells.count(c.index)&&spells.at(c.index))repaired[c.begin+16]=0;
+  out.append(repaired,c.begin,c.end-c.begin);
+ }
+ out.append(repaired,p,string::npos);
+ return out;
+}
+#pragma comment(lib,"user32.lib")
+int language(){
+ try{
+  auto lang=readFile(gameRoot()+L"\\Configs\\Localization\\interface.txt",64,true,true);
+  if(lang.compare(0,3,"\xef\xbb\xbf")==0)lang.erase(0,3);
+  if(!lang.empty())return !_strnicmp(lang.c_str(),"ru",2)?1:!_strnicmp(lang.c_str(),"uk",2)?2:0;
+  auto db=readFile(gameRoot()+L"\\Data\\_fb0x02.fbs",16777216,true,true);
+  if(db.find("\xc7\xe0\xe3\xf0\xf3\xe7\xe8\xf2\xfc \xe8\xe3\xf0\xf3")!=string::npos)return 1;
+  if(db.find("\xc7\xe0\xe2\xe0\xed\xf2\xe0\xe6\xe8\xf2\xe8 \xe3\xf0\xf3")!=string::npos)return 2;
+ }catch(...){}
+ return 0;
+}
+struct Notice {int lang,slot;wstring text;};
+INT_PTR CALLBACK askProc(HWND w,UINT msg,WPARAM key,LPARAM param){
+ if(msg==WM_INITDIALOG){
+  auto& n=*(Notice*)param;
+  int l=n.lang;
+  auto child=[&](LPCWSTR cls,LPCWSTR title,DWORD flags,int x,int y,int width,int height,int id){
+   auto h=CreateWindowExW(0,cls,title,WS_VISIBLE|WS_CHILD|flags,x,y,width,height,w,(HMENU)id,GetModuleHandleW(nullptr),nullptr);
+   SendMessageW(h,WM_SETFONT,(WPARAM)GetStockObject(DEFAULT_GUI_FONT),TRUE);return h;
+  };
+  RECT r;GetClientRect(w,&r);
+  child(L"STATIC",n.text.c_str(),SS_CENTER,12,16,r.right-24,r.bottom-62,101);
+  if(n.slot>=0)child(L"BUTTON",l==1?L"Да":l==2?L"Так":L"Yes",WS_TABSTOP,r.right/2-106,r.bottom-41,100,30,IDYES);
+  HWND no=child(L"BUTTON",n.slot<0?L"OK":l==1?L"Нет":l==2?L"Ні":L"No",WS_TABSTOP|BS_DEFPUSHBUTTON,r.right/2+(n.slot<0?-50:6),r.bottom-41,100,30,IDNO);
+  SendMessageW(w,DM_SETDEFID,IDNO,0);SetFocus(no);return FALSE;
+ }
+ if(msg==WM_CLOSE||msg==WM_COMMAND){
+  int id=msg==WM_CLOSE?IDNO:LOWORD(key);
+  if(id==IDNO||id==IDCANCEL||id==IDYES){EndDialog(w,id);return TRUE;}
+ }
+ return FALSE;
+}
+#pragma comment(lib,"gdi32.lib")
+bool prompt(int dest,bool lostSpell=false){
+ int l=language();
+ Notice n{l,dest};
+ if(dest>=0){
+  n.text=l==1?L"Хотите загрузить с потерей феи?\n\nОригинал сохранится. Копия будет в слоте ":l==2?L"Завантажити з втратою феї?\n\nОригінал залишиться. Копія у слоті ":L"Load without the missing fairy?\n\nThe original will be kept. A copy will use slot ";
+  n.text+=to_wstring(dest+1)+L"."; if(lostSpell)n.text+=l==1?L"\nНесовместимые заклинания будут удалены.":l==2?L"\nНесумісні заклинання буде видалено.":L"\nIncompatible spells will also be removed.";
+ }else if(dest==-1)n.text=l==1?L"Для копии нужен свободный слот.":l==2?L"Для копії потрібен вільний слот.":L"A free save slot is required for a copy.";
+ else n.text=l==1?L"Проверьте сохранение, карты и заклинания.\nВосстановите нужные моды в Vortex.":l==2?L"Перевірте збереження, карти та заклинання.":L"Check your save, cards and spells.\nRestore the matching mods in Vortex.";
+ struct {DLGTEMPLATE dlg;WORD menu,cls;wchar_t title[32];} t={};
+ t.dlg.style=WS_POPUP|WS_CAPTION|WS_SYSMENU|DS_MODALFRAME|DS_CENTER;
+ t.dlg.cx=270;t.dlg.cy=90;
+ wcscpy_s(t.title,l==1?L"ZanZarah — Загрузка":l==2?L"ZanZarah — Завантаження":L"ZanZarah — Load game");
+ return DialogBoxIndirectParamW(GetModuleHandleW(nullptr),&t.dlg,GetActiveWindow(),askProc,(LPARAM)&n)==IDYES;
+}
+bool vacant(int i){
+ for(auto ext:{L"dat",L"zmod",L"zpos"}){
+  if(GetFileAttributesW(file(i,ext).c_str())!=INVALID_FILE_ATTRIBUTES||GetLastError()!=ERROR_FILE_NOT_FOUND)return false;
+ }
+ return true;
+}
+void createCopy(int src,int dest,const string& original,const string& repaired){
+ auto mod=readFile(file(src,L"zmod"),limit,true);
+ auto pos=readFile(file(src,L"zpos"),4096,true);
+ if(!mod.empty()){
+  auto id=sha(original);decode(mod,id);
+  if(mod.substr(4,32)!=id)mod.clear();
+  else {auto body=mod.substr(68);id=sha(repaired);mod="ZMS1"+id+sha(id+body)+body;}
+ }
+ check(vacant(dest)&&identity(src)==sha(original));
+ HANDLE handles[3]={};int used=0;
+ auto write=[&](const wchar_t* ext,const string& bytes){
+  if(bytes.empty())return;
+  HANDLE h=CreateFileW(file(dest,ext).c_str(),GENERIC_WRITE|DELETE,0,nullptr,CREATE_NEW,FILE_ATTRIBUTE_NORMAL,nullptr);
+  check(h!=INVALID_HANDLE_VALUE);handles[used++]=h;
+  DWORD n;check(WriteFile(h,bytes.data(),DWORD(bytes.size()),&n,nullptr)&&n==bytes.size()&&FlushFileBuffers(h));
+ };
+ try{
+  write(L"zmod",mod);write(L"zpos",pos);write(L"dat",repaired);
+ }catch(...){
+  FILE_DISPOSITION_INFO rm={TRUE};
+  while(used){auto h=handles[--used];SetFileInformationByHandle(h,FileDispositionInfo,&rm,sizeof(rm));CloseHandle(h);}
+  throw;
+ }
+ while(used)CloseHandle(handles[--used]);
+}
+// V2: 0 continues, 1 cancels, 2+slot redirects the native load and autosave.
 int blocked(int slot){
  if(slot<0||slot>9999)return 0;
+ if(busy)return 1;
+ struct Guard {Guard(){busy=true;}~Guard(){busy=false;}} guard;
  try{
-  // A vacant slot is the native New Game path.
-  const auto path=file(slot,L"dat");
-  if(GetFileAttributesW(path.c_str())==INVALID_FILE_ATTRIBUTES&&GetLastError()==ERROR_FILE_NOT_FOUND)return 0;
-  vector<pair<unsigned,unsigned>> fairies;
-  savedModifiers(slot,&fairies);
-  if(!fairies.empty()){
-   const auto table=fairyCards();
-   for(auto [uid,card]:fairies){
-    auto row=table.find(uid);
-    if(row!=table.end()&&row->second==card)continue;
-    char msg[180];
-    sprintf_s(msg,"load blocked: fairy %08X saved=%u current=%d. Restore the matching mods in Vortex.",uid,card>>16,row==table.end()?-1:int(row->second>>16));
-    log(6,slot,msg);return 1;
-   }
-  }
-  log(6,slot,"inventory verified");return 0;
- }catch(...){log(6,slot,"load blocked: unreadable save or fairy table");return 1;}
+  if(GetFileAttributesW(file(slot,L"dat").c_str())==INVALID_FILE_ATTRIBUTES&&GetLastError()==ERROR_FILE_NOT_FOUND)return 0;
+  size_t offset=0;string data;
+  savedModifiers(slot,&offset,&data);
+  bool lostSpell=false;auto repaired=recoverInventory(data,offset,slot,lostSpell);
+  if(repaired.empty()){log(6,slot,"inventory verified");return 0;}
+  int dest=0;while(dest<6&&!vacant(dest))++dest;
+  if(dest==6){prompt(-1);return 1;}
+  if(!prompt(dest,lostSpell)){log(6,slot,"recovery declined");return 1;}
+  check(recoverInventory(repaired,offset,slot,lostSpell).empty());
+  createCopy(slot,dest,data,repaired);
+  log(6,dest,"recovery copy created");return 2+dest;
+ }catch(...){log(6,slot,"invalid inventory or failed recovery");prompt(-2);return 1;}
 }
+
 // Declarative per-save integer operations. Parse the entire bounded rule file
 // before applying it. A bad owner cannot modify another owner's variables.
 void runRules(int eventId,int slot){

@@ -7,6 +7,23 @@
 extern "C" __declspec(dllimport) void __cdecl ZanStateV1(int,int);
 extern "C" __declspec(dllimport) void __cdecl ZanTraceV1(int,const unsigned*);
 extern "C" __declspec(dllimport) int __cdecl ZanStateV2(int,int);
+#define NOMINMAX
+#include <windows.h>
+#pragma comment(lib,"user32.lib")
+static int answer;
+static bool seen;
+static LRESULT CALLBACK observe(int code,WPARAM wp,LPARAM lp){
+ if(code>=0){
+  auto& msg=*(CWPRETSTRUCT*)lp;
+  if(msg.message==WM_INITDIALOG){
+   seen=true;assert(GetFocus()==GetDlgItem(msg.hwnd,IDNO));
+   assert(LOWORD(SendMessageW(msg.hwnd,DM_GETDEFID,0,0))==IDNO);
+   assert((GetDlgItem(msg.hwnd,IDYES)!=nullptr)==(answer!=0));
+   PostMessageW(msg.hwnd,WM_COMMAND,answer?answer:IDNO,0);
+  }
+ }
+ return CallNextHookEx(nullptr,code,wp,lp);
+}
 static int events[6];
 void listen(int id,int){events[id]++;}
 int change(int scope,const char* owner,unsigned from,unsigned to){
@@ -18,6 +35,13 @@ std::string value(const char* owner,int scope=0){
  char s[80]={};assert(ZanRead(scope,owner,"quest",s,sizeof(s)));return s;
 }
 int main(int argc,char** argv){
+ if(argc==4&&!strcmp(argv[1],"--choice")){
+  answer=atoi(argv[2]);
+  auto h=SetWindowsHookExW(WH_CALLWNDPROCRET,observe,nullptr,GetCurrentThreadId());assert(h);
+  int result=ZanStateV2(6,atoi(argv[3]));
+  UnhookWindowsHookEx(h);
+  printf("dialog=%d result=%d\n",int(seen),result);return result;
+ }
  if(argc==2&&!strcmp(argv[1],"--guard"))return ZanStateV2(6,0);
  if(argc==2&&!strcmp(argv[1],"--commands")){
   unsigned vm[10]={};
