@@ -155,7 +155,11 @@ function merge(root,entries,readBase){
  const finishSequence=sequence(bytes,mods,readBase,report)
  Object.assign(files,addRecords(bytes,Array.from(records.values(),x=>x.row),lang))
  finishSequence(files)
- const state=snapshot(bytes,lang),catalog=native.catalog(bytes)
+ const emptyItems=new Set()
+ for(const m of mods)for(const h of m.handlers||[]){
+  if(h.event==='ItemUsed'&&records.has('4-'+h.uid))emptyItems.add(h.uid)
+ }
+ const state=snapshot(bytes,lang),catalog=native.catalog(bytes,emptyItems)
  catalog.items=new Set(state.tables[4].rows.map(r=>r.row.cardId>>>16))
  const rows=Object.fromEntries(Object.entries(state.tables).map(([id,t])=>[id,new Map(t.rows.map(r=>[r.uid,r]))]))
  function claim(key,owner,value,shared=true){
@@ -213,10 +217,15 @@ function merge(root,entries,readBase){
   check(!changes.some(c=>c.db===5&&c.uid===h.uid&&['init','update','defeated','victorious'].includes(c.key)&&c.value.some(x=>/^(ifNpcModifierHasValue|setNpcModifier|raw )/.test(x)))
    &&!scripts.some(s=>s.id.startsWith(prefix)), 'Quest state conflict '+h.uid)
  }
+ if(events.some(m=>m.handlers.some(h=>h.transformations!==undefined))){
+  const finalIds=new Map(state.tables[1].rows.map(r=>[r.uid,r.row.cardId]))
+  for(const c of changes)if(c.db===1&&c.key==='cardId')finalIds.set(c.uid,c.value)
+  catalog.fairies=new Set(Array.from(finalIds.values(),id=>id>>>16))
+ }
  const composed=events.length?require('./events.cjs').compose(catalog,events).scripts:[]
  scripts.push(...composed)
  if(scripts.length){
-  Object.assign(files,native.compile(bytes,{version:1,scripts}))
+  Object.assign(files,native.compile(bytes,{version:1,scripts},emptyItems))
   for(const id of [4,5]){
    const name=native.filename(id)
    if(files[name])files[name]=bytes[id]=Buffer.from(files[name])

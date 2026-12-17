@@ -25,13 +25,14 @@ function nativeScripts(commands,language){
   if(p!==bytes.length)throw Error('Unsupported FBS layout')
   return out
  }
- function catalog(tables){
+ function catalog(tables,emptyItems){
   const scripts=[],dialog={},api=Object.entries(commands).map(([op,name])=>({op,name,forms:[],examples:[]}))
   for(const {uid,cells} of rows(tables[6]))dialog[uid]=cells[0].text
   for(const db of [5,4])for(const {uid,cells} of rows(tables[db])){
    for(const i of db===5?[1,2,3,4,5]:[4]){
     const cell=cells[i]
-    if(!cell?.text.trim())continue
+    // A newly created item can get its first use script from ItemUsed.
+    if(!cell?.text.trim()&&!(db===4&&cell?.text===''&&cell.size===1&&emptyItems?.has(uid)))continue
     if(cell.type!==0 || !(db===5?cell.col===23+i:[19,32].includes(cell.col)) ||
        tables[db][cell.offset+cell.size-1]!==0 || /[^\x01-\x7f]/.test(cell.text))throw Error('Unsupported script field '+uid)
     const type=db===4?'Item':['','Trigger','Init','Update','Defeated','Victorious'][i]
@@ -47,9 +48,9 @@ function nativeScripts(commands,language){
   }
   return {scripts,dialog,api}
  }
- function compile(tables,project){
+ function compile(tables,project,emptyItems){
   if(project?.version!==1||!Array.isArray(project.scripts)||!project.scripts.length)throw Error('Expected a version 1 script mod')
-  const {scripts,dialog,api}=catalog(tables),lang=language(api,dialog)
+  const {scripts,dialog,api}=catalog(tables,emptyItems),lang=language(api,dialog)
   const patches=new Map(),seen=new Set()
   for(const {id,source,expected} of project.scripts){
    const entry=scripts.find(s=>s.id===id)

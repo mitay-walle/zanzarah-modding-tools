@@ -83,3 +83,16 @@ test('CLI emits one ZIP, keeps existing output intact, and supports legacy build
   run(path.join(__dirname, 'Healing.zan.json'), 'legacy.zip')
   assert.ok(fs.statSync(path.join(dir, 'legacy.zip')).size)
 })
+
+test('ItemUsed keeps transformation order and validates each fairy against the final campaign',()=>{
+  const uid='12345673'
+  const catalog={scripts:[{id:'4-'+uid+'-4',uid,type:'Item',source:''}],fairies:new Set([0,5,12])}
+  const handler={event:'ItemUsed',uid,expected:'',transformations:[[5,12],[0,5]]}
+  const run=h=>compose(catalog,[mod('transform',h)]).scripts[0].source
+  assert.equal(run(handler),'ifIsWizform.5\nmodifyWizform.7.12\nendIf\nifIsWizform.0\nmodifyWizform.7.5\nendIf\n')
+  for(const transformations of [[],[[5,12],[5,0]],[[1,5]],[[0,99]],[[5,'12']],[[0,5,12]],null])
+    assert.throws(()=>run({...handler,transformations}),/transform/)
+  assert.throws(()=>run({...handler,commands:['modifyWizform.0.10']}),/only ItemUsed/)
+  assert.throws(()=>run({...handler,expected:'stale'}),/Base script changed/)
+  assert.throws(()=>compose(db,[mod('bad',{...npc,transformations:[[0,5]]})]),/only ItemUsed/)
+})

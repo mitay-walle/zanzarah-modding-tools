@@ -16,6 +16,21 @@ function fields(value, allowed, where) {
     if (!allowed.includes(key)) throw Error('Unknown field ' + key + ' at ' + where)
 }
 
+// Preserve authored order. A transformed fairy may match a later condition.
+function transformations(pairs, fairies, where) {
+  if (!Array.isArray(pairs) || !pairs.length || pairs.length > 1024 || !(fairies instanceof Set))
+    throw Error('Invalid fairy transformations: ' + where)
+  const seen = new Set()
+  return pairs.flatMap(pair => {
+    if (!Array.isArray(pair) || pair.length !== 2 ||
+        !pair.every(n => Number.isInteger(n) && fairies.has(n)) || seen.has(pair[0]))
+      throw Error('Invalid or duplicate fairy mapping: ' + where)
+    const [from, to] = pair
+    seen.add(from)
+    return ['ifIsWizform.' + from, 'modifyWizform.7.' + to, 'endIf']
+  })
+}
+
 function compose(catalog, mods) {
   if (!Array.isArray(mods) || !mods.length) throw Error('No event mods supplied')
   const slots = new Map(catalog.scripts.map(s => [s.type + ':' + s.uid, s]))
@@ -32,7 +47,7 @@ function compose(catalog, mods) {
     const generated=new Map()
     const queue=[...handlers]
     for (const handler of queue) {
-      fields(handler, ['event', 'uid', 'expected', 'order', 'commands', 'when', 'quest'], modId)
+      fields(handler, ['event', 'uid', 'expected', 'order', 'commands', 'when', 'quest', 'transformations'], modId)
       const { event, uid, expected, order = 0, commands = [] } = handler
       const where = modId + ' / ' + event + ' / ' + uid
       const spec = events.get(event)
@@ -43,6 +58,11 @@ function compose(catalog, mods) {
       const base = slot.source.replaceAll('\r\n', '\n')
       if (typeof expected !== 'string' || expected.replaceAll('\r\n', '\n') !== base)
         throw Error('Base script changed or expected missing: ' + where)
+      if (handler.transformations !== undefined) {
+        if (event !== 'ItemUsed' || handler.commands !== undefined || handler.quest !== undefined || handler.when !== undefined)
+          throw Error('Expected only ItemUsed transformations: ' + where)
+        generated.set(handler, transformations(handler.transformations, catalog.fairies, where))
+      }
       if (!Number.isSafeInteger(order) || !Array.isArray(commands) || (!commands.length && !handler.quest && !generated.has(handler)))
         throw Error('Invalid order or commands: ' + where)
       for (const line of commands) {
