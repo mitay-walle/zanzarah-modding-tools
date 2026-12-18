@@ -10,7 +10,9 @@ namespace ZanUI {
 public static class Game {
     static readonly string root=Path.GetFullPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,".."));
     static readonly string layout=Path.Combine(root,@"Configs\ZanUI\Overview.json");
-    static readonly string mods=Path.Combine(root,@"Configs\ZanUI\Mods.json");
+    // Published UX packages supplied the whole window. Keep that layout on upgrades.
+    static readonly string legacyMenu=Path.Combine(root,@"Configs\ZanUI\Mods.json");
+    static readonly string mods=File.Exists(legacyMenu)?legacyMenu:Path.Combine(root,@"Configs\ZanUI\Menu.json");
     // One tab to the left of the keyboard in the 640 x 480 settings layout.
     static readonly Rectangle modTab=new Rectangle(476,3,36,29);
     static bool modHover,openOverview;
@@ -70,11 +72,12 @@ public static class Game {
         if(!Regex.IsMatch(owner??"", @"\A[a-z][a-z0-9-]{0,30}\z"))return fallback;
         return Lookup(Path.Combine(root,"Configs"),owner,key,fallback,null);
     }
-    static void LocalizeMenu(Node tree,string config){
+    static void LocalizeMenu(Node tree,string config,bool legacy){
         if(tree.translations==null)return;
         tree.locale=LanguageId;
         if(tree.encodings==null)tree.encodings=new Dictionary<string,int>();
         tree.encodings[LanguageId]=CodePage(LanguageId);
+        if(!legacy)return;
         foreach(string tag in new[]{LanguageId.Split('-')[0],LanguageId}){
             var extra=Catalog(config,"overhaul",tag);
             if(extra.Count==0)continue;
@@ -83,15 +86,57 @@ public static class Game {
             foreach(var pair in extra)if(!String.IsNullOrWhiteSpace(pair.Value) && pair.Value.Length<=512)labels[pair.Key]=pair.Value;
         }
     }
+    sealed class MenuPage {
+        public string label {get;set;}
+        public Node content {get;set;}
+        public Dictionary<string,Dictionary<string,string>> translations {get;set;}
+    }
+    static Node ReadMenu(string file,string config){
+        var tree=Node.Parse(File.ReadAllText(file));
+        bool legacy=Path.GetFileName(file).Equals("Mods.json",StringComparison.OrdinalIgnoreCase);
+        LocalizeMenu(tree,config,legacy);
+        string folder=Path.Combine(config,@"ZanUI\Pages");
+        if(legacy || !Directory.Exists(folder))return tree;
+        var files=Directory.GetFiles(folder,"*.json");
+        Array.Sort(files,StringComparer.Ordinal);
+        int index=0;
+        foreach(string path in files){
+            try{
+                if(new FileInfo(path).Length>65536)throw new InvalidDataException("Page too large");
+                var json=new JavaScriptSerializer{MaxJsonLength=524288,RecursionLimit=64};
+                var page=json.Deserialize<MenuPage>(File.ReadAllText(path));
+                if(page==null || String.IsNullOrWhiteSpace(page.label) || page.content==null)
+                    throw new InvalidDataException("Missing page label or content");
+                // Validate a copy so a broken contribution cannot disable other settings.
+                var candidate=Node.Parse(json.Serialize(tree));
+                var tabs=Array.Find(candidate.children,n=>n.type=="tabs" && n.id=="pages");
+                var labels=new List<string>(tabs.options);
+                var children=new List<Node>(tabs.children);
+                labels.Insert(index,page.label);
+                children.Insert(index,page.content);
+                tabs.options=labels.ToArray();
+                tabs.children=children.ToArray();
+                if(page.translations!=null)foreach(var lang in page.translations){
+                    Dictionary<string,string> table;
+                    if(!candidate.translations.TryGetValue(lang.Key,out table))
+                        candidate.translations[lang.Key]=table=new Dictionary<string,string>();
+                    foreach(var pair in lang.Value)table.Add(pair.Key,pair.Value);
+                }
+                tree=Node.Parse(json.Serialize(candidate));
+                index++;
+            }catch(Exception e){Log("Mods page "+Path.GetFileName(path)+" "+e.Message);}
+        }
+        return tree;
+    }
     static Node captionsLayout;
     static string Caption(string key,string fallback){
         if(captionsLayout==null){
             captionsLayout=new Node();
-            try{if(File.Exists(mods)){captionsLayout=Node.Parse(File.ReadAllText(mods));LocalizeMenu(captionsLayout,Path.Combine(root,"Configs"));}}
+            try{if(File.Exists(mods)){captionsLayout=ReadMenu(mods,Path.Combine(root,"Configs"));}}
             catch(Exception e){Log("Mods captions: "+e.Message);}
         }
         var translated=captionsLayout.Translate(key,LanguageId);
-        return translated==key?fallback:translated;
+        return Translate("captions",key.TrimStart('@'),translated==key?fallback:translated);
     }
     // Declarative ModsOpening subscriptions. Only this renderer owns the shared layout.
     sealed class Setting {
@@ -175,8 +220,7 @@ public static class Game {
         }
     }
     static Renderer OpenMods(string file,string config){
-        var tree=Node.Parse(File.ReadAllText(file));
-        LocalizeMenu(tree,config);
+        var tree=ReadMenu(file,config);
         var registered=ModsOpening(tree,config);
         var page=new Renderer(skin,tree);
         var used=new System.Collections.Generic.HashSet<string>();
@@ -434,7 +478,49 @@ public static class Game {
     static int Edge(int pos,int center,int height){
         return ((pos-center+480)*height+240)/480-height+center;
     }
+    // Bridge passes the original game bytes through CP1251, including Han pairs.
+    static char[] hanCharacters;
+    static Dictionary<char,int> hanSlots;
+    internal static int HanSlot(char ch){
+        if(LanguageId!="zh-hans")return -1;
+        if(hanSlots==null){
+            LoadHan();
+            hanSlots=new Dictionary<char,int>();
+            for(int i=0;i<hanCharacters.Length;i++)
+                if(hanCharacters[i]!=0)hanSlots[hanCharacters[i]]=i;
+        }
+        int slot;
+        return hanSlots.TryGetValue(ch,out slot)?slot:-1;
+    }
+    static void LoadHan(){
+        if(hanCharacters==null){
+            var map=new char[20*96];
+            foreach(var pair in Catalog(Path.Combine(root,"Configs"),"zh-hans","codes")){
+                int code;
+                if(pair.Key.Length!=1 || !Int32.TryParse(pair.Value,System.Globalization.NumberStyles.HexNumber,System.Globalization.CultureInfo.InvariantCulture,out code))continue;
+                int page=(code>>8)-128, cell=(code&255)-160;
+                if(page>=0 && page<20 && cell>=0)map[page*96+cell]=pair.Key[0];
+            }
+            hanCharacters=map;
+        }
+    }
+    static string DecodeButton(string text){
+        if(String.IsNullOrEmpty(text) || text[0]=='@' || LanguageId!="zh-hans")return text;
+        LoadHan();
+        var bytes=System.Text.Encoding.GetEncoding(1251).GetBytes(text);
+        var label=new System.Text.StringBuilder(text.Length);
+        for(int i=0;i<bytes.Length;i++){
+            int page=bytes[i]-128;
+            if(page>=0 && page<20 && i+1<bytes.Length && bytes[i+1]>=160){
+                char glyph=hanCharacters[page*96+bytes[i+1]-160];
+                if(glyph!=0){label.Append(glyph);i++;continue;}
+            }
+            label.Append(text[i]);
+        }
+        return label.ToString();
+    }
     public static bool Button(IntPtr dc,int width,int height,bool scaled,int x,int y,int w,int h,string text,bool hot){
+        text=DecodeButton(text);
         int fill=0;
         if(text!=null && text.StartsWith("@",StringComparison.Ordinal)){
             // Transient UI Kit buttons may append "|" and a 1-based fill byte.
@@ -539,5 +625,3 @@ public static class Game {
     }
 }
 }
-
-

@@ -135,7 +135,7 @@ void persist(int slot,const Store& db){
  }catch(...){DeleteFileW(temp.c_str());throw;}
 }
 Store& get(int scope,const char* owner){
- check(token(owner)&&(scope==ZAN_GLOBAL||(scope==ZAN_SLOT&&active)));
+ check(token(owner)&&strcmp(owner,"foundation.npc")&&(scope==ZAN_GLOBAL||(scope==ZAN_SLOT&&active)));
  if(migrating)check(scope==upgradeScope&&owner==upgradeOwner);
  if(scope==ZAN_GLOBAL&&!globalReady){
   stores[1]=decode(readFile(file(-1,L""),limit,true),identity(-1));globalReady=true;
@@ -145,7 +145,8 @@ Store& get(int scope,const char* owner){
 // Read the same Steam scene-change prefix as the Save Games progress reader.
 // Type 6 stores a placed NPC's trigger and modifier. Last assignment wins.
 using Modifiers=map<pair<int,int>,int>;
-Modifiers savedModifiers(int slot,size_t* cards=nullptr,string* snapshot=nullptr){
+struct NpcChange { int scene; unsigned trigger; size_t countAt,at; };
+Modifiers savedModifiers(int slot,size_t* cards=nullptr,string* snapshot=nullptr,vector<NpcChange>* changesOut=nullptr){
  string data=readFile(file(slot,L"dat"),64*1024*1024);
  check(data.size()>=64&&!memcmp(data.data(),"\x08\0\0\0Funatics",12));
  size_t pos=28;
@@ -167,12 +168,15 @@ Modifiers savedModifiers(int slot,size_t* cards=nullptr,string* snapshot=nullptr
    auto r=from_chars(name.data()+3,end,scene);
    check(r.ec==errc{}&&r.ptr==end);
   }
-  auto changes=word();check(changes<=100000);
+  auto countAt=pos;auto changes=word();check(changes<=100000);
   while(changes--){
    const auto type=word();check(type<7);
    if(type!=6||scene<0){take(sizes[type]);continue;}
    unsigned trigger=word();int modifier=(int)word();
-   if(trigger<=65535)result[{scene,(int)trigger}]=modifier;
+   if(trigger<=65535){
+    result[{scene,(int)trigger}]=modifier;
+    if(changesOut)changesOut->push_back({scene,trigger,countAt,pos-12});
+   }
    check(result.size()<=100000);
   }
  }
@@ -182,7 +186,7 @@ Modifiers savedModifiers(int slot,size_t* cards=nullptr,string* snapshot=nullptr
 // CardId is column 4 in each Steam inventory table. A UID alone is
 // insufficient when another mod has reused the row or changed its card.
 map<unsigned,unsigned> cardTable(int type){
- const wchar_t* tables[]={L"04",L"03",L"01"};
+ const wchar_t* tables[]={L"04",L"03",L"01",L"05"};
  const auto data=readFile(gameRoot()+L"\\Data\\_fb0x"+tables[type]+L".fbs",32*1024*1024,false,true);
  size_t pos=0;
  auto word=[&](){check(data.size()-pos>=4);unsigned n;memcpy(&n,data.data()+pos,4);pos+=4;return n;};
@@ -192,11 +196,12 @@ map<unsigned,unsigned> cardTable(int type){
   const auto uid=word(),fields=word();check(fields>=2&&fields<=128);
   for(unsigned i=0;i<fields;++i){
    const auto t=word(),column=word(),size=word();check(size<=data.size()-pos);
-   if(column==4){
+   if(column==4&&type!=3){
     check(t==1&&size==4);
     check(table.emplace(uid,word()).second);
    }else pos+=size;
   }
+  if(type==3)check(table.emplace(uid,uid).second);
   check(table.count(uid));
  }
  check(pos==data.size());return table;
@@ -210,13 +215,88 @@ unsigned get32(const string& s,size_t p){
  check(p<=s.size()&&s.size()-p>=4);unsigned n;memcpy(&n,s.data()+p,4);return n;
 }
 void put32(string& s,size_t p,unsigned n){check(p+4<=s.size());memcpy(s.data()+p,&n,4);}
-string recoverInventory(const string& data,size_t countAt,int slot,bool& lostSpell){
+struct Losses { unsigned long long items=0; unsigned spells=0,fairies=0,npcs=0;
+ vector<wstring> ids[4];
+ void add(unsigned type,unsigned uid){
+  wchar_t text[12];swprintf_s(text,L"%08X",uid);
+  auto& list=ids[type];
+  if(list.size()<3&&find(list.begin(),list.end(),text)==list.end())list.emplace_back(text);
+ }
+};
+constexpr char npcOwner[]="foundation.npc";
+using Actors=map<unsigned,unsigned>;
+Actors sceneActors(int scene){
+ wchar_t path[64];swprintf_s(path,L"\\Resources\\Worlds\\sc_%04d.scn",scene);
+ auto data=readFile(gameRoot()+path,32*1024*1024,true,true);
+ if(data.empty())return {};
+ const string marker("\x0a\0\0\0[Triggers]",14);
+ auto at=data.find(marker);check(at!=string::npos&&data.rfind(marker)==at);
+ at+=marker.size();unsigned count=get32(data,at);at+=4;check(count<=65535);
+ Actors actors;
+ while(count--){
+  unsigned id=get32(data,at),shape=get32(data,at+4),kind=get32(data,at+24);
+  check(shape<3);
+  unsigned uid=(kind==3||kind==49)?get32(data,at+28):0;
+  if(!actors.emplace(id,uid).second)actors[id]=UINT_MAX; // ambiguous placement
+  auto len=get32(data,at+44);check(len<=data.size());
+  at+=48+size_t(len)+(shape==0?24:shape==1?16:12);check(at<=data.size());
+ }
+ check(at+4<data.size()&&data[at+4]=='[');return actors;
+}
+string npcKey(const NpcChange& c){return to_string(c.scene)+"."+to_string(c.trigger);}
+void rememberActors(int slot,Store& db){
+ vector<NpcChange> rows;savedModifiers(slot,nullptr,nullptr,&rows);
+ map<int,Actors> scenes;
+ Record record{1,{}};
+ for(auto& c:rows){
+  if(!scenes.count(c.scene))scenes.emplace(c.scene,sceneActors(c.scene));
+  auto uid=scenes.at(c.scene)[c.trigger];
+  if(uid&&uid!=UINT_MAX)record.values[npcKey(c)]=to_string(uid);
+ }
+ if(record.values.empty())db.erase(npcOwner);
+ else db[npcOwner]=move(record);
+}
+void repairActors(int slot,const vector<NpcChange>& rows,Store& db,string& bytes,Losses& loss){
+ auto old=db.find(npcOwner);if(old==db.end())return;
+ check(old->second.version==1);
+ auto& known=old->second.values;
+ map<int,Actors> scenes;
+ auto npcs=cardTable(3);
+ map<string,bool> missing;
+ vector<NpcChange> remove;
+ for(auto& c:rows){
+  auto key=npcKey(c);if(!known.count(key))continue;
+  if(!scenes.count(c.scene))scenes.emplace(c.scene,sceneActors(c.scene));
+  auto& actors=scenes.at(c.scene);
+  auto uid=actors.count(c.trigger)?actors.at(c.trigger):0;
+  check(uid!=UINT_MAX);
+  if(!uid||to_string(uid)!=known.at(key)||!npcs.count(uid)){
+   if(!missing.count(key)){
+    unsigned savedUid=(unsigned)stoul(known.at(key));
+    char msg[128];sprintf_s(msg,"missing NPC sc_%04d trigger=%u saved UID=%08X",c.scene,c.trigger,savedUid);
+    log(6,slot,msg);loss.add(3,savedUid);
+   }
+   missing[key]=true;remove.push_back(c);
+  }
+ }
+ for(auto& [key,_]:missing){known.erase(key);++loss.npcs;}
+ for(auto& c:remove){
+  auto n=get32(bytes,c.countAt);check(n>0);put32(bytes,c.countAt,n-1);
+ }
+ if(known.empty())db.erase(npcOwner);
+ if(!remove.empty()){
+  string clean;size_t start=0;
+  for(auto& c:remove){clean.append(bytes,start,c.at-start);start=c.at+12;}
+  clean.append(bytes,start,string::npos);bytes.swap(clean);
+ }
+}
+string recoverInventory(const string& data,size_t countAt,int slot,Losses& loss){
  map<unsigned,unsigned> tables[3];
  vector<Card> cards;
  map<unsigned,unsigned> types;
  unsigned count=get32(data,countAt);check(count<=100000);
  size_t p=countAt+4;
- unsigned lost=0;bool lostFairy=false;map<unsigned,bool> removed;
+ unsigned lost=0;map<unsigned,bool> removed;
  for(unsigned i=0;i<count;i++){
   const auto start=p;
   unsigned id=get32(data,p),index=get32(data,p+4),uid=get32(data,p+8),type=(id>>8)&255;
@@ -231,7 +311,9 @@ string recoverInventory(const string& data,size_t countAt,int slot,bool& lostSpe
   if(missing){
    char msg[128];sprintf_s(msg,"inventory mismatch type=%u uid=%08X saved=%u current=%d",type,uid,id>>16,it==table.end()?-1:int(it->second>>16));
    log(6,slot,msg);
-   check(type!=0);++lost;removed[index]=true;if(type==1)lostSpell=true;else lostFairy=true;
+   loss.add(type,uid);++lost;removed[index]=true;
+   if(type==0){auto quantity=get32(data,start+12);check(quantity>0);loss.items+=quantity;}
+   else if(type==1)++loss.spells;else ++loss.fairies;
   }
   cards.push_back({start,p,index,type,missing});
  }
@@ -248,7 +330,7 @@ string recoverInventory(const string& data,size_t countAt,int slot,bool& lostSpe
   auto slot=get32(data,c.begin+69);
   if(!c.lost&&slot!=UINT_MAX)check(slot<5&&team.emplace(slot,c.begin).second);
  }
- if(!lost)return {};check(lostFairy);
+ if(!lost)return {};
  string repaired=data;
  // Preserve remaining active fairies in order and release the orphan spells.
  unsigned rank=0;
@@ -275,7 +357,7 @@ int language(){
  }catch(...){}
  return 0;
 }
-struct Notice {int lang,slot;wstring text;};
+struct Notice {int lang,slot;wstring text,loadLabel;};
 INT_PTR CALLBACK askProc(HWND w,UINT msg,WPARAM key,LPARAM param){
  if(msg==WM_INITDIALOG){
   auto& n=*(Notice*)param;
@@ -286,8 +368,8 @@ INT_PTR CALLBACK askProc(HWND w,UINT msg,WPARAM key,LPARAM param){
   };
   RECT r;GetClientRect(w,&r);
   child(L"STATIC",n.text.c_str(),SS_CENTER,12,16,r.right-24,r.bottom-62,101);
-  if(n.slot>=0)child(L"BUTTON",l==1?L"Да":l==2?L"Так":L"Yes",WS_TABSTOP,r.right/2-106,r.bottom-41,100,30,IDYES);
-  HWND no=child(L"BUTTON",n.slot<0?L"OK":l==1?L"Нет":l==2?L"Ні":L"No",WS_TABSTOP|BS_DEFPUSHBUTTON,r.right/2+(n.slot<0?-50:6),r.bottom-41,100,30,IDNO);
+  if(n.slot>=0)child(L"BUTTON",n.loadLabel.c_str(),WS_TABSTOP,r.right/2-148,r.bottom-41,142,30,IDYES);
+  HWND no=child(L"BUTTON",n.slot<0?L"OK":l==1?L"Отмена":l==2?L"Скасувати":L"Cancel",WS_TABSTOP|BS_DEFPUSHBUTTON,r.right/2+(n.slot<0?-50:6),r.bottom-41,100,30,IDNO);
   SendMessageW(w,DM_SETDEFID,IDNO,0);SetFocus(no);return FALSE;
  }
  if(msg==WM_CLOSE||msg==WM_COMMAND){
@@ -297,18 +379,142 @@ INT_PTR CALLBACK askProc(HWND w,UINT msg,WPARAM key,LPARAM param){
  return FALSE;
 }
 #pragma comment(lib,"gdi32.lib")
-bool prompt(int dest,bool lostSpell=false){
+// -1: no usable client/kit. 0: explicit cancellation. 1: load the copy.
+struct ChoiceFrame{
+ HDC dc=CreateCompatibleDC(nullptr);
+ HBITMAP image=nullptr;
+ HGDIOBJ old=nullptr;
+ bool init(HDC screen,int scale){
+  if(!dc)return false;
+  image=CreateCompatibleBitmap(screen,560*scale,462*scale);
+  if(!image)return false;
+  old=SelectObject(dc,image);return old!=nullptr;
+ }
+ ~ChoiceFrame(){if(old)SelectObject(dc,old);if(image)DeleteObject(image);if(dc)DeleteDC(dc);}
+};
+int kitChoice(HWND parent,const Notice& n){
+ if(n.slot<0||!parent||!IsWindowVisible(parent)||!IsWindowEnabled(parent)||IsIconic(parent)||
+    GetWindowThreadProcessId(parent,nullptr)!=GetCurrentThreadId()||GetActiveWindow()!=parent)return -1;
+ RECT r{};if(!GetClientRect(parent,&r)||r.right<640||r.bottom<480)return -1;
+ int scale=min(4L,min(r.right/640,r.bottom/480));
+ auto path=gameRoot()+L"\\System\\ZanBridge.dll";
+ auto bridge=GetModuleHandleW(path.c_str());
+ if(!bridge){
+  try{
+   // Only activate the verified recovery bridge when settings have not loaded it yet.
+   const char digest[]="\x82\x3c\x4a\x8d\x54\xdc\x2f\x91\x76\x6c\x89\x86\xa8\x33\xdf\x25\x85\xc5\xa4\xa4\x6f\xa1\x01\x4a\x22\xe1\x5e\x48\xfe\x95\x76\x38";
+   if(sha(readFile(path,1024*1024,false,true))!=string(digest,32))return -1;
+   bridge=LoadLibraryW(path.c_str());
+  }catch(...){return -1;}
+ }
+ using Paint=int(__cdecl*)(HDC,HDC,int,int,const wchar_t*,const wchar_t*,const wchar_t*);
+ auto paint=bridge?(Paint)GetProcAddress(bridge,"ZanRecovery"):nullptr;
+ if(!paint)return -1;
+ ChoiceFrame frames[2];auto dc=GetDC(parent);if(!dc)return -1;
+ bool ok=frames[0].init(dc,scale)&&frames[1].init(dc,scale);ReleaseDC(parent,dc);
+ if(!ok)return -1;
+ int l=n.lang;
+ int h=paint(frames[0].dc,frames[1].dc,scale,l,n.text.c_str(),n.loadLabel.c_str(),l==1?L"Отмена":l==2?L"Скасувати":L"Cancel");
+ if(h<=0||h>462||GetActiveWindow()!=parent)return -1;
+ int w=560*scale,height=h*scale;
+ auto panel=CreateWindowExW(0,L"STATIC",L"",WS_CHILD|SS_NOTIFY,(r.right-w)/2,(r.bottom-height)/2,w,height,parent,nullptr,GetModuleHandleW(nullptr),nullptr);
+ if(!panel)return -1;
+ HWND priorFocus=GetFocus();
+ ShowWindow(panel,SW_SHOW);SetFocus(panel);
+ int selection=0,pressed=-1,result=0;
+ auto draw=[&](){
+  auto dst=GetDC(panel);if(!dst)return false;
+  bool shown=BitBlt(dst,0,0,w,height,frames[selection].dc,0,0,SRCCOPY)!=0;
+  ReleaseDC(panel,dst);return shown;
+ };
+ if(GetFocus()!=panel||!draw())result=-1;
+ else{
+  log(6,n.slot,"ZanUI recovery prompt");
+  MSG m{};
+  while(IsWindow(panel)){
+   int status=GetMessageW(&m,nullptr,0,0);
+   if(status<=0){if(status==0)PostQuitMessage((int)m.wParam);break;}
+   if(m.message==WM_CLOSE){PostMessageW(m.hwnd,m.message,m.wParam,m.lParam);break;}
+   if(m.message==WM_KEYDOWN){
+    if(m.lParam&(1L<<30))continue;
+    if(m.wParam==VK_ESCAPE)break;
+    if(m.wParam==VK_RETURN||m.wParam==VK_SPACE){result=selection;break;}
+    if(m.wParam==VK_LEFT||m.wParam==VK_RIGHT||m.wParam==VK_TAB){selection^=1;draw();}
+    continue;
+   }
+   if(m.message>=WM_MOUSEFIRST&&m.message<=WM_MOUSELAST){
+    POINT pt=m.pt;ScreenToClient(panel,&pt);
+    int x=pt.x/scale,y=pt.y/scale;
+    int hit=(y<h-76||y>=h-32)?-1:(x>=32&&x<272)?0:(x>=288&&x<528)?1:-1;
+    if(hit>=0&&selection!=hit){selection=hit;draw();}
+    if(m.message==WM_LBUTTONDOWN)pressed=hit;
+    if(m.message==WM_LBUTTONUP){if(hit>=0&&pressed==hit){result=hit;break;}pressed=-1;}
+    continue;
+   }
+   DispatchMessageW(&m);
+   if(m.message==WM_PAINT&&IsWindow(panel)&&!draw()){result=-1;break;}
+   if(GetActiveWindow()!=parent||GetFocus()!=panel)break;
+  }
+ }
+ if(IsWindow(panel))DestroyWindow(panel);
+ if(IsWindow(parent)){if(GetActiveWindow()==parent)SetFocus(IsWindow(priorFocus)?priorFocus:parent);InvalidateRect(parent,nullptr,FALSE);}
+ return result;
+}
+bool prompt(int dest,const Losses& loss={},int source=-1){
  int l=language();
  Notice n{l,dest};
  if(dest>=0){
-  n.text=l==1?L"Хотите загрузить с потерей феи?\n\nОригинал сохранится. Копия будет в слоте ":l==2?L"Завантажити з втратою феї?\n\nОригінал залишиться. Копія у слоті ":L"Load without the missing fairy?\n\nThe original will be kept. A copy will use slot ";
-  n.text+=to_wstring(dest+1)+L"."; if(lostSpell)n.text+=l==1?L"\nНесовместимые заклинания будут удалены.":l==2?L"\nНесумісні заклинання буде видалено.":L"\nIncompatible spells will also be removed.";
+  n.loadLabel=(l==1?L"Загрузить слот ":l==2?L"Завантажити слот ":L"Load slot ")+to_wstring(dest+1);
+  wstring slot=l?L"Слот ":L"Slot ";
+  auto from=slot+to_wstring(source+1),to=slot+to_wstring(dest+1);
+  n.text=l==1?L"Есть в сохранении "+from+L", но нет в игре:":
+         l==2?L"Є у збереженні "+from+L", але немає у грі:":
+              L"Saved in "+from+L" but missing from the game:";
+  auto row=[&](unsigned type,unsigned long long count,LPCWSTR en,LPCWSTR ru,LPCWSTR uk){
+   if(!count)return;
+   auto& ids=loss.ids[type];
+   for(size_t i=0;i<ids.size()&&i<2;++i){
+    n.text+=L"\r\n";
+    if(!i)n.text+=l==1?ru:l==2?uk:en;
+    n.text+=L"  UID "+ids[i];
+    if(i==1&&ids.size()>2)n.text+=L" ...";
+   }
+  };
+  row(2,loss.fairies,L"Fairies",L"Феи",L"Феї");
+  row(1,loss.spells,L"Spells",L"Заклинания",L"Заклинання");
+  row(0,loss.items,L"Items",L"Предметы",L"Предмети");
+  row(3,loss.npcs,L"NPCs",L"Персонажи",L"Персонажі");
+  n.text+=L"\r\n\r\n";
+  n.text+=(l==1?L"Если загрузить ":l==2?L"Якщо завантажити ":L"If you load ")+from;
+  n.text+=l==1?L", то:":l==2?L", то:":L":";
+  if(loss.items||loss.fairies||loss.spells){
+   n.text+=l==1?L"\r\n- Из инвентаря исчезнут указанные ":l==2?L"\r\n- З інвентарю зникнуть зазначені ":L"\r\n- You will lose the listed ";
+   auto join=l==1?L" и ":l==2?L" і ":L" and ";
+   if(loss.fairies)n.text+=l==1?L"феи":l==2?L"феї":L"fairies";
+   if(loss.spells){
+    if(loss.fairies)n.text+=loss.items?L", ":join;
+    n.text+=l==1?L"заклинания":l==2?L"заклинання":L"spells";
+   }
+   if(loss.items){
+    if(loss.fairies||loss.spells)n.text+=join;
+    n.text+=l==1?L"предметы":l==2?L"предмети":L"items";
+   }
+   n.text+=L".";
+  }
+  if(loss.npcs)
+   n.text+=l==1?L"\r\n- Побеждённые враги могут вернуться.":l==2?L"\r\n- Переможені вороги можуть повернутися.":L"\r\n- Defeated enemies may return.";
+  if(loss.items||loss.npcs)n.text+=l==1?L"\r\n- Некоторые задания могут стать недоступны.":l==2?L"\r\n- Деякі завдання можуть стати недоступними.":L"\r\n- Some quests may become unavailable.";
+  n.text+=L"\r\n\r\n"+to;
+  n.text+=l==1?L": создать и загрузить копию с потерями? ":l==2?L": створити й завантажити копію з втратами? ":L": create and load a copy with losses? ";
+  n.text+=from+(l==1?L" без изменений.":l==2?L" без змін.":L" unchanged.");
  }else if(dest==-1)n.text=l==1?L"Для копии нужен свободный слот.":l==2?L"Для копії потрібен вільний слот.":L"A free save slot is required for a copy.";
  else n.text=l==1?L"Проверьте сохранение, карты и заклинания.\nВосстановите нужные моды в Vortex.":l==2?L"Перевірте збереження, карти та заклинання.":L"Check your save, cards and spells.\nRestore the matching mods in Vortex.";
+ int decision=kitChoice(GetActiveWindow(),n);if(decision>=0)return decision==1;
+ log(6,dest,"Windows recovery prompt");
  struct {DLGTEMPLATE dlg;WORD menu,cls;wchar_t title[32];} t={};
  t.dlg.style=WS_POPUP|WS_CAPTION|WS_SYSMENU|DS_MODALFRAME|DS_CENTER;
- t.dlg.cx=270;t.dlg.cy=90;
- wcscpy_s(t.title,l==1?L"ZanZarah — Загрузка":l==2?L"ZanZarah — Завантаження":L"ZanZarah — Load game");
+ t.dlg.cx=285;t.dlg.cy=dest>=0?165:74;
+ wcscpy_s(t.title,l==1?L"Восстановление сохранения":l==2?L"Відновлення збереження":L"ZanZarah — Save recovery");
  return DialogBoxIndirectParamW(GetModuleHandleW(nullptr),&t.dlg,GetActiveWindow(),askProc,(LPARAM)&n)==IDYES;
 }
 bool vacant(int i){
@@ -317,13 +523,12 @@ bool vacant(int i){
  }
  return true;
 }
-void createCopy(int src,int dest,const string& original,const string& repaired){
- auto mod=readFile(file(src,L"zmod"),limit,true);
+void createCopy(int src,int dest,const string& original,const string& repaired,const Store& db,const string& prior){
+ check(readFile(file(src,L"zmod"),limit,true)==prior);
  auto pos=readFile(file(src,L"zpos"),4096,true);
- if(!mod.empty()){
-  auto id=sha(original);decode(mod,id);
-  if(mod.substr(4,32)!=id)mod.clear();
-  else {auto body=mod.substr(68);id=sha(repaired);mod="ZMS1"+id+sha(id+body)+body;}
+ string mod;
+ if(!db.empty()){
+  auto body=encode(db),id=sha(repaired);mod="ZMS1"+id+sha(id+body)+body;
  }
  check(vacant(dest)&&identity(src)==sha(original));
  HANDLE handles[3]={};int used=0;
@@ -350,14 +555,21 @@ int blocked(int slot){
  try{
   if(GetFileAttributesW(file(slot,L"dat").c_str())==INVALID_FILE_ATTRIBUTES&&GetLastError()==ERROR_FILE_NOT_FOUND)return 0;
   size_t offset=0;string data;
-  savedModifiers(slot,&offset,&data);
-  bool lostSpell=false;auto repaired=recoverInventory(data,offset,slot,lostSpell);
-  if(repaired.empty()){log(6,slot,"inventory verified");return 0;}
+  vector<NpcChange> rows;savedModifiers(slot,&offset,&data,&rows);
+  Losses loss;
+  auto repaired=recoverInventory(data,offset,slot,loss);
+  auto prior=readFile(file(slot,L"zmod"),limit,true);
+  if(repaired.empty()&&prior.empty()){log(6,slot,"inventory verified");return 0;}
+  auto db=decode(prior,sha(data));
+  if(repaired.empty())repaired=data;
+  auto beforeActors=repaired.size();repairActors(slot,rows,db,repaired,loss);
+  if(repaired==data){log(6,slot,"inventory verified");return 0;}
   int dest=0;while(dest<6&&!vacant(dest))++dest;
   if(dest==6){prompt(-1);return 1;}
-  if(!prompt(dest,lostSpell)){log(6,slot,"recovery declined");return 1;}
-  check(recoverInventory(repaired,offset,slot,lostSpell).empty());
-  createCopy(slot,dest,data,repaired);
+  if(!prompt(dest,loss,slot)){log(6,slot,"recovery declined");return 1;}
+  Losses verified;
+  check(recoverInventory(repaired,offset-(beforeActors-repaired.size()),slot,verified).empty());
+  createCopy(slot,dest,data,repaired,db,prior);
   log(6,dest,"recovery copy created");return 2+dest;
  }catch(...){log(6,slot,"invalid inventory or failed recovery");prompt(-2);return 1;}
 }
@@ -491,7 +703,11 @@ ZAPI void __cdecl ZanStateV1(int eventId,int slot){
   }else if(eventId==ZAN_SAVING){
    check(active);notify(eventId,slot);
    auto before=stores[0];runRules(eventId,slot);
-   try{persist(slot,stores[0]);}catch(...){stores[0].swap(before);throw;}
+   try{
+    auto updated=stores[0];
+    try{rememberActors(slot,updated);encode(updated);stores[0].swap(updated);}
+    catch(...){stores[0].erase(npcOwner);log(eventId,slot,"NPC identity snapshot unavailable");}
+    persist(slot,stores[0]);}catch(...){stores[0].swap(before);throw;}
    notify(ZAN_SAVED,slot);
    if(!ZanFlushGlobals())log(eventId,slot,"global flush failed");
   }

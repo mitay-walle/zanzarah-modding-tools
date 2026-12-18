@@ -16,6 +16,8 @@ static LRESULT CALLBACK observe(int code,WPARAM wp,LPARAM lp){
  if(code>=0){
   auto& msg=*(CWPRETSTRUCT*)lp;
   if(msg.message==WM_INITDIALOG){
+   wchar_t text[1024]={};GetDlgItemTextW(msg.hwnd,101,text,1024);
+   char utf[4096]={};WideCharToMultiByte(CP_UTF8,0,text,-1,utf,sizeof(utf),nullptr,nullptr);puts(utf);
    seen=true;assert(GetFocus()==GetDlgItem(msg.hwnd,IDNO));
    assert(LOWORD(SendMessageW(msg.hwnd,DM_GETDEFID,0,0))==IDNO);
    assert((GetDlgItem(msg.hwnd,IDYES)!=nullptr)==(answer!=0));
@@ -35,7 +37,12 @@ std::string value(const char* owner,int scope=0){
  char s[80]={};assert(ZanRead(scope,owner,"quest",s,sizeof(s)));return s;
 }
 int main(int argc,char** argv){
+ if(argc==3&&!strcmp(argv[1],"--snapshot")){
+  int slot=atoi(argv[2]);ZanStateV1(ZAN_LOAD,slot);ZanStateV1(ZAN_SAVING,slot);return 0;
+ }
  if(argc==4&&!strcmp(argv[1],"--choice")){
+  auto desktop=CreateDesktopW((L"ZanTest"+std::to_wstring(GetCurrentProcessId())).c_str(),nullptr,nullptr,0,GENERIC_ALL,nullptr);
+  assert(desktop&&SetThreadDesktop(desktop));
   answer=atoi(argv[2]);
   auto h=SetWindowsHookExW(WH_CALLWNDPROCRET,observe,nullptr,GetCurrentThreadId());assert(h);
   int result=ZanStateV2(6,atoi(argv[3]));

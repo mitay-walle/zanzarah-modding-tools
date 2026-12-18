@@ -82,7 +82,7 @@ public sealed class Skin : IDisposable {
     public unsafe Sheet Get(string name) {
         Sheet sheet;
         if(name!=null && cache.TryGetValue(name,out sheet))return sheet;
-        if(name==null || !Regex.IsMatch(name,@"\A[A-Z]{3}[0-9]{3}\z")) throw new InvalidDataException("Invalid sheet name");
+        if(name==null || !Regex.IsMatch(name,@"\A(?:[A-Z]{3}|CH[0-3])[0-9]{3}\z")) throw new InvalidDataException("Invalid sheet name");
 
         var tex=Read(name+"T.BMP");
         if(tex==null) throw new InvalidDataException("Missing sheet "+name);

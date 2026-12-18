@@ -5,6 +5,4 @@ call "C:\Program Files\Microsoft Visual Studio\18\Community\VC\Auxiliary\Build\v
 %windir%\Microsoft.NET\Framework\v4.0.30319\csc /codepage:65001 /nologo /target:winexe /r:System.Web.Extensions.dll /r:ZanUI.dll /out:ZanDesigner.exe Designer.cs || exit /b 1
 %windir%\Microsoft.NET\Framework\v4.0.30319\csc /nologo /r:System.Web.Extensions.dll /r:ZanUI.dll Viewport.cs || exit /b 1
 if exist ZanBridge.dll if "%1"=="managed" exit /b 0
-cl /nologo /clr /O2 /LD /MD Bridge.cpp /link /OUT:ZanBridge.dll user32.lib
-
-
+cl /nologo /utf-8 /clr /O2 /LD /MD Bridge.cpp /link /OUT:ZanBridge.dll user32.lib

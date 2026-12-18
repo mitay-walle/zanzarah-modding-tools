@@ -256,12 +256,49 @@ public sealed class Renderer {
         g.DrawImage(line.image,R(left,box.Top,Math.Min(line.width,box.Width),box.Height),
             R(0,0,line.image.Width,line.image.Height),GraphicsUnit.Pixel);
     }
-    int Text(string text,Rectangle box,string font="FNT000",bool center=true){
+    int Text(string text,Rectangle box,string font="FNT000",bool center=true,string tint=null){
         var s=skin.Get(font);
         text=text??"";
+        // Managed captions have Unicode strings, not native FBS byte pairs.
+        if(Regex.IsMatch(text,@"[一-鿿]") && box.Width>0 && box.Height>0){
+            // The pause menu and UX captions reuse the deployed HD glyphs.
+            int style=font=="FNT003"?3:font=="FNT001"?1:font=="FNT002"?2:0;
+            int[] slots=Array.ConvertAll(text.ToCharArray(),Game.HanSlot);
+            if(Array.TrueForAll(slots,id=>id>=0)){
+                int size=Math.Min(style==1?20:16,Math.Min(box.Height,box.Width/text.Length));
+                int x=box.X+(center?(box.Width-size*text.Length)/2:0);
+                int y=box.Y+(box.Height-size)/2;
+                using(var focus=style==3?new System.Drawing.Imaging.ImageAttributes():null){
+                    if(focus!=null){
+                        style=0;
+                        focus.SetColorMatrix(new System.Drawing.Imaging.ColorMatrix{
+                            Matrix00=1.5f,Matrix10=-.08f,Matrix30=-.42f,Matrix11=.94f,Matrix31=.06f,Matrix22=.73f,Matrix32=.27f});
+                    }
+                    foreach(int id in slots){
+                        var sheet=skin.Get("CH"+style+(id/96).ToString("D3"));
+                        var src=sheet.Frames[id%96];
+                        g.DrawImage(sheet.Image,new Rectangle(x,y,size,size),src.X,src.Y,src.Width,src.Height,GraphicsUnit.Pixel,focus);
+                        x+=size;
+                    }
+                }
+                return size*text.Length;
+            }
+            using(var face=new Font("Microsoft YaHei",Math.Max(1,Math.Min(15,Math.Min(box.Height-1,box.Width/(float)text.Length))),FontStyle.Regular,GraphicsUnit.Pixel))
+            using(var format=new StringFormat(StringFormat.GenericTypographic)){
+                format.Alignment=center?StringAlignment.Center:StringAlignment.Near;
+                format.LineAlignment=StringAlignment.Center;
+                format.FormatFlags|=StringFormatFlags.NoWrap;
+                var state=g.Save();
+                g.TextRenderingHint=System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
+                g.DrawString(text,face,Brushes.White,box,format);
+                int advance=(int)Math.Ceiling(g.MeasureString(text,face,box.Width,format).Width);
+                g.Restore(state);
+                return Math.Min(box.Width,advance);
+            }
+        }
         var key=Tuple.Create(font,root.codePage,text,box.Width,box.Height);
         Label cached;
-        if(labels.TryGetValue(key,out cached)){
+        if(tint==null && labels.TryGetValue(key,out cached)){
             PaintLabel(cached,box,center);
             return cached.width;
         }
@@ -271,7 +308,7 @@ public sealed class Renderer {
         int visible=Math.Min(width,box.Width);
         int scale=labelScale;
         long cost=(long)visible*box.Height*scale*scale;
-        if(scale>0 && visible>0 && visible<=4096 && box.Height>0 && box.Height<=1024 && cost<=524288 && text.Length<=512 &&
+        if(tint==null && scale>0 && visible>0 && visible<=4096 && box.Height>0 && box.Height<=1024 && cost<=524288 && text.Length<=512 &&
            s.Frames.TrueForAll(f=>f.Height<=box.Height)){
             if(labels.Count>=256 || labelPixels+cost>2097152)ClearLabels();
             cached=new Label{width=width,image=new Bitmap(visible*scale,box.Height*scale,System.Drawing.Imaging.PixelFormat.Format32bppPArgb)};
@@ -292,13 +329,24 @@ public sealed class Renderer {
             PaintLabel(cached,box,center);
             return width;
         }
-        int x=box.X+(center?Math.Max(0,(box.Width-width)/2):0);
-        foreach(int b in bytes){
-            if(b<32 || b-32>=s.Frames.Count)continue;
-            var src=s.Frames[b-32];int step=src.Width;src.Width--;
-            if(x+step>box.Right)break;
-            if(src.Width>0)g.DrawImage(s.Image,R(x,box.Y+(box.Height-src.Height)/2,src.Width,src.Height),s.Pixels(src),GraphicsUnit.Pixel);
-            x+=step;
+        using(var ink=tint==null?null:new System.Drawing.Imaging.ImageAttributes()){
+            if(ink!=null){
+                var c=ColorTranslator.FromHtml(tint);
+                ink.SetColorMatrix(new System.Drawing.Imaging.ColorMatrix{Matrix00=c.R/255f,Matrix11=c.G/255f,Matrix22=c.B/255f});
+            }
+            int x=box.X+(center?Math.Max(0,(box.Width-width)/2):0);
+            foreach(int b in bytes){
+                if(b<32 || b-32>=s.Frames.Count)continue;
+                var src=s.Frames[b-32];int step=src.Width;src.Width--;
+                if(x+step>box.Right)break;
+                if(src.Width>0){
+                    var dst=R(x,box.Y+(box.Height-src.Height)/2,src.Width,src.Height);
+                    var px=s.Pixels(src);
+                    if(ink==null)g.DrawImage(s.Image,dst,px,GraphicsUnit.Pixel);
+                    else g.DrawImage(s.Image,dst,px.X,px.Y,px.Width,px.Height,GraphicsUnit.Pixel,ink);
+                }
+                x+=step;
+            }
         }
         return width;
     }
@@ -505,7 +553,7 @@ public sealed class Renderer {
     }
     void Paint(Node n,Rectangle box){
         if(n.hidden || box.Width<1 || box.Height<1 || !g.IsVisible(box))return;
-        
+
         var saved=g.Save();g.SetClip(box,CombineMode.Intersect);
         if(n.type=="window" || n.type=="panel"){
             if(!prepared || n!=root)WindowBackground(n,box);
@@ -539,11 +587,13 @@ public sealed class Renderer {
         case "overlay":Fill(r,n.opacity<<24);foreach(var c in n.children)Paint(c,r);break;
         case "title":case "text":Text(n.text,r,n.font??(n.type=="title"?"FNT001":"FNT000"),n.align!="left");break;
         case "richText":
-            foreach(Match m in Regex.Matches(n.text??"",@"\[(link=([^\]]+)|accent)\](.*?)\[/(\w+)\]|[^\[]+|\[")){
+            foreach(Match m in Regex.Matches(n.text??"",@"\[(link=([^\]]+)|accent|color=#[a-fA-F0-9]{6})\](.*?)\[/(\w+)\]|[^\[]+|\[")){
                 bool link=m.Groups[2].Success;
                 string t=m.Groups[3].Success?m.Groups[3].Value:m.Value;
                 string action=m.Groups[2].Value;
-                int width=Text(t,R(x,y,r.Right-x,h),m.Groups[1].Success?"FNT003":"FNT000",false);
+                string tag=m.Groups[1].Value;
+                string tint=tag.StartsWith("color=",StringComparison.Ordinal)?tag.Substring(6):null;
+                int width=Text(t,R(x,y,r.Right-x,h),tint!=null?(n.font??"FNT002"):m.Groups[1].Success?"FNT003":(n.font??"FNT000"),false,tint);
                 if(link){var a=R(x,y,width,h);Fill(R(x,y+h/2+8,width,1),unchecked((int)0xff52acae));Hot(a,p=>Act(action));}
                 x+=width;
             }break;
@@ -627,9 +677,3 @@ public sealed class Renderer {
     }
 }
 }
-
-
-
-
-
-
